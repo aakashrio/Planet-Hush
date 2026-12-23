@@ -40,7 +40,7 @@ Needs Node 24 or newer. For the phone: Android SDK 37 and JDK 21 or newer.
 
 ## Ads
 
-The app uses Google's public test ads. Before release, set `LIVE` and the rewarded ID in `www/js/ads-config.js`, and the App ID in `android/app/src/main/AndroidManifest.xml`. Never tap live ads yourself.
+The app uses Google's public test ads. The real IDs are already filled in. For the version you publish, set `LIVE` to `true` in `www/js/ads-config.js`. Builds made with `npm run phone` always show test ads. Never tap live ads yourself.
 
 ## Graphics settings
 
