@@ -10,6 +10,11 @@ const KEY_SPEED = 1.15;     // rad/s with the arrow keys
 const BOOST_TIME = 20;      // s a Moonlight Boost lasts; sleep fills twice as fast
 const SHAKE_PAUSE = 1.2;    // s between two wake-ups caused by fast spinning
 
+// Hidden surprise: about three wild turns in a row throw every animal off the planet.
+const WILD = 6;             // rad/s that counts as wild
+const WILD_TURN = 18;       // rad of wild spinning needed
+export const FLIGHT = 5.5;  // s until everyone is home again
+
 // Angle folded into -PI..PI. 0 is straight up, under the moon.
 export const wrap = (a) => a - TAU * Math.round(a / TAU);
 
@@ -43,6 +48,8 @@ export class Game {
     this.hasSun = planet.rules.includes('sun');
     this.hasWind = planet.rules.includes('wind');
     this.boost = 0;          // s of Moonlight Boost left
+    this.wild = 0;           // rad of wild spinning so far
+    this.flight = null;      // { t, dir, rot } while the animals fly
     this.shield = false;     // a blanket stops the next wake-up
   }
 
@@ -75,7 +82,7 @@ export class Game {
 
   // Helpers from the shop. Returns false when the helper would be wasted.
   use(item) {
-    if (this.done) return false;
+    if (this.done || this.flight) return false;
     if (item === 'boost') {
       if (this.boost > 0) return false;
       this.boost = BOOST_TIME;
@@ -113,6 +120,7 @@ export class Game {
     }
     // The wind moves the planet but never counts as spinning too fast.
     this.rot += this.wind * this.tune.PUSH * dt;
+    if (this.#fly(dt)) return;       // nobody is home to fall asleep or wake up
     this.boost = Math.max(0, this.boost - dt);
     this.#checkSpeed(dt);
 
@@ -141,6 +149,27 @@ export class Game {
     if (this.done || !this.houses.every((h) => h.asleep)) return;
     this.done = true;
     this.emit('done', { stars: this.stars });
+  }
+
+  // Returns true while the animals are in the air.
+  #fly(dt) {
+    if (this.flight) {
+      this.flight.t += dt;
+      if (this.flight.t < FLIGHT) return true;
+      this.flight = null;
+      this.wild = 0;
+      for (const h of this.houses) h.changed = this.time;
+      this.emit('land');
+      return false;
+    }
+    this.wild = this.speed > WILD ? this.wild + this.speed * dt : Math.max(0, this.wild - 5 * dt);
+    if (this.wild < WILD_TURN) return false;
+    // All sleepers wake together, and it counts as one wake-up.
+    if (this.houses.some((h) => h.asleep)) this.wakes++;
+    for (const h of this.houses) Object.assign(h, { asleep: false, sleep: 0, warm: 0, croak: this.tune.CROAK });
+    this.flight = { t: 0, dir: Math.sign(this.vel) || 1, rot: this.rot };
+    this.emit('fly');
+    return true;
   }
 
   #checkSpeed(dt) {

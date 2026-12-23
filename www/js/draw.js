@@ -2,6 +2,7 @@
 // reused, so each frame is mostly image copies. That keeps slow phones smooth.
 import * as art from './art.js';
 import { drawWeather, paintScene } from './scenes.js';
+import { FLIGHT, wrap } from './game.js';
 
 const TAU = Math.PI * 2;
 // What each graphics setting turns on.
@@ -11,6 +12,7 @@ export const QUALITY = {
   high: { ratio: 2, stars: 110, twinkle: true, glow: true, weather: 34, motes: 16, particles: 16, breathe: true },
 };
 
+const smooth = (k) => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function sprite(w, h, ratio, paint) {
@@ -182,6 +184,7 @@ export class Renderer {
       c.save(); c.translate(cx + game.cloudX * (W / 2 + this.moonR * 2.2), this.moonY + this.moonR * 0.1);
       c.globalAlpha = 0.95; put(c, this.cloud); c.restore();
     }
+    if (game.flight) this.#flying(game, t, calm);
     this.#floating(game);
     if (hint > 0) this.#hand(hint, calm);
   }
@@ -197,6 +200,7 @@ export class Renderer {
       for (let i = 0; i < 3; i++) { const p = (t * 0.28 + i / 3 + h.angle) % 1; c.globalAlpha = 0.34 * (1 - p); c.beginPath(); c.arc((-7.5 + Math.sin(p * 5 + i) * 3) * s, (-49 - p * 20) * s, (2 + p * 3.6) * s, 0, TAU); c.fill(); }
       c.globalAlpha = 1;
     }
+    if (game.flight) { c.restore(); return; }     // out flying
     const pet = this.pets[h.type];
     const puff = h.type === 'frog' && !h.asleep ? Math.max(0, 1 - h.croak / 1.4) : 0;
     let sx = 1, sy = 1, tilt = 0;
@@ -240,6 +244,40 @@ export class Renderer {
     }
     c.globalAlpha = 1;
     c.restore();
+  }
+
+  // The hidden surprise: up, once around the planet, and home by parachute.
+  #flying(game, t, calm) {
+    const { c, s, R, W, cx, cy } = this, { t: f, dir, rot } = game.flight;
+    const away = smooth(f / 0.8) * (1 - smooth((f - 3.6) / (FLIGHT - 3.6)));
+    const lap = calm ? 0 : dir * TAU * smooth(f / 4.4), tumble = calm ? 0 : dir * TAU * 3 * smooth(f / 2.8);
+    const open = smooth((f - 2.4) / 0.6) * (1 - smooth((f - FLIGHT + 0.35) / 0.35));
+    const rx = Math.min(W / 2 - 30 * s, R * 1.75), ry = R * 1.95;
+    game.houses.forEach((h, i) => {
+      const at = game.place(h), a = h.angle + rot + lap, far = 0.9 + (i % 3) * 0.07;
+      const homeX = Math.sin(at) * (R + 20 * s) + Math.cos(at) * 17 * s, homeY = -Math.cos(at) * (R + 20 * s) + Math.sin(at) * 17 * s;
+      const skyX = Math.sin(a) * rx * far, skyY = -Math.cos(a) * ry * far + (calm ? 0 : Math.sin(t * 3 + i) * 7 * s);
+      const swing = calm ? 0 : open * Math.sin(t * 3.2 + i * 1.3) * 0.22;
+      c.save();
+      c.translate(cx + homeX + (skyX - homeX) * away, cy + homeY + (skyY - homeY) * away);
+      c.rotate(tumble + wrap(at) * (1 - away) + swing);
+      if (open > 0.01) { c.save(); c.translate(0, -16 * s); c.scale(s * open, s * open); art.parachute(c, i); c.restore(); }
+      c.translate(0, 20 * s);
+      const pet = this.pets[h.type];
+      put(c, (t * 0.9 + h.angle * 7) % 4 < 0.14 ? pet.blink : pet.awake);
+      c.restore();
+      if (!calm && f < 2.6 && this.q.particles) { // a trail of sparkles
+        c.fillStyle = '#ffd66b';
+        for (let k = 1; k < 5; k++) { const b = a - dir * k * 0.11; c.globalAlpha = away * (0.75 - k * 0.15); c.beginPath(); c.arc(cx + Math.sin(b) * rx * far, cy - Math.cos(b) * ry * far, (3.4 - k * 0.5) * s, 0, TAU); c.fill(); }
+        c.globalAlpha = 1;
+      }
+    });
+    const word = smooth(f / 0.25) * (1 - smooth((f - 1.7) / 0.5));
+    if (word > 0) {
+      c.save(); c.translate(cx, cy); if (!calm) { c.rotate(Math.sin(t * 9) * 0.06); c.scale(0.6 + 0.4 * word, 0.6 + 0.4 * word); }
+      c.globalAlpha = word; c.textAlign = 'center'; c.lineJoin = 'round'; c.font = `600 ${46 * s}px Fredoka, sans-serif`;
+      c.strokeStyle = art.INK; c.lineWidth = 9 * s; c.strokeText('Wheee!', 0, 15 * s); c.fillStyle = '#ffd66b'; c.fillText('Wheee!', 0, 15 * s); c.restore();
+    }
   }
 
   #ring(part, color) {

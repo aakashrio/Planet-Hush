@@ -247,6 +247,16 @@ export function planetShade(c, R) {
   c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2);
 }
 
+// Held by a flying animal; (0, 0) is where the strings meet.
+export function parachute(c, i) {
+  const [a, b] = [['#e8718a', '#fff3df'], ['#5fa8c9', '#ffe2a8'], ['#f3a948', '#fff3df'], ['#8a6fd0', '#ffd3e0']][i % 4];
+  c.strokeStyle = 'rgba(255,243,223,.85)'; c.lineWidth = 1.3; c.beginPath();
+  for (const x of [-25, -9, 9, 25]) { c.moveTo(0, 0); c.lineTo(x, -34); }
+  c.stroke();
+  c.fillStyle = a; c.beginPath(); c.arc(0, -34, 26, Math.PI, 0); c.closePath(); c.fill();
+  c.fillStyle = b; c.beginPath(); c.ellipse(0, -34, 9.5, 26, 0, Math.PI, 0); c.closePath(); c.fill();
+}
+
 export function moon(c, r) {
   const g = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.2, 0, 0, r);
   g.addColorStop(0, '#fffaf0'); g.addColorStop(0.75, CREAM); g.addColorStop(1, '#ecd3b8');

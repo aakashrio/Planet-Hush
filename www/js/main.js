@@ -84,6 +84,8 @@ function onEvent(type, e) {
   }
   if (type === 'saved') { audio.play.saved(); buzz(12); view.label(e.house, 'Safe', '#b9caff'); view.burst(e.house, '#b9caff'); }
   if (type === 'croak') { audio.play.croak(); view.ripple(e.house, '#dcf3b6'); }
+  if (type === 'fly') { audio.play.fly(); buzz([40, 30, 40, 30, 80]); paintStars($('live-stars'), game.stars); }
+  if (type === 'land') { audio.play.land(); buzz(15); for (const h of game.houses) view.burst(h, '#fff3df', 4); }
   if (type === 'done') {
     for (const h of game.houses) view.burst(h, '#ffd66b');
     setTimeout(finish, 1300, game);

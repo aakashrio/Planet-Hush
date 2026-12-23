@@ -134,3 +134,27 @@ test('saves from version 1 keep their stars and get the new fields', () => {
   assert.equal(bad.coins, 0); assert.deepEqual(bad.items, { boost: 1, blanket: 4, lullaby: 1 });
   assert.deepEqual(bad.seen, ['sun']);
 });
+
+test('hidden surprise: only wild spinning makes the animals fly, and they come home', () => {
+  const seen = [];
+  const game = new Game({ animals: four, rules: [] }, (type) => seen.push(type));
+  const spin = (speed, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) { game.held = true; game.drag(speed / 60); game.update(1 / 60); } game.held = false; };
+  const rest = (seconds) => { for (let t = 0; t < seconds; t += 1 / 60) game.update(1 / 60); };
+
+  spin(4, 10);                                   // merely too fast
+  spin(14, 0.3); rest(3); spin(14, 0.3); rest(3); // single hard flicks
+  assert.equal(game.flight, null);
+
+  for (const h of game.houses.slice(0, 3)) Object.assign(h, { asleep: true, sleep: 1 });
+  const before = game.wakes;
+  game.shakeWait = 99;                           // look at the surprise alone
+  spin(14, 2);
+  assert.ok(game.flight);
+  assert.equal(game.wakes, before + 1);
+  assert.ok(game.houses.every((h) => !h.asleep));
+  assert.equal(game.use('lullaby'), false);
+  rest(6);
+  assert.equal(game.flight, null);
+  assert.deepEqual(seen.filter((x) => x === 'fly' || x === 'land'), ['fly', 'land']);
+  assert.equal(game.done, false);
+});
