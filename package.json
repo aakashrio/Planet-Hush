@@ -13,7 +13,8 @@
     "sync": "vite build && cap sync android",
     "phone": "node tools/phone.mjs",
     "images": "node tools/make-images.mjs",
-    "phone:test": "node tools/phone-test.mjs"
+    "phone:test": "node tools/phone-test.mjs",
+    "phone:app": "node tools/app-test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
