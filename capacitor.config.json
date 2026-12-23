@@ -1,0 +1,16 @@
+{
+  "appId": "com.aakashrio.planethush",
+  "appName": "Planet Hush",
+  "webDir": "dist",
+  "backgroundColor": "#1d1747",
+  "android": {
+    "backgroundColor": "#1d1747"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

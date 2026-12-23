@@ -1,0 +1,29 @@
+{
+  "name": "planet-hush",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js",
+    "sync": "vite build && cap sync android",
+    "phone": "node tools/phone.mjs",
+    "images": "node tools/make-images.mjs",
+    "phone:test": "node tools/phone-test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "vite": "^8.4.5"
+  }
+}

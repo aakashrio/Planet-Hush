@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Paints the app icon and store images from the game's own art. Used by tools/make-images.mjs; not part of the app. -->
+<meta charset="utf-8"><title>Studio</title>
+<style>@font-face{font-family:Fredoka;font-weight:600;src:url('../fonts/fredoka-latin-600-normal.woff2')}</style>
+<script type="module">
+import * as art from '../js/art.js';
+import { SKY } from '../js/draw.js';
+import { PLANETS } from '../js/planets.js';
+const TAU = Math.PI * 2;
+
+const make = (w, h, paint) => {
+  const el = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const c = el.getContext('2d'); paint(c, w, h); return el.toDataURL('image/png');
+};
+const sky = (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  SKY.forEach((s, i) => g.addColorStop(i / 4, s)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+};
+const stars = (c, w, h, n, r) => {
+  c.fillStyle = art.CREAM;
+  for (let i = 0; i < n; i++) { c.globalAlpha = 0.35 + (i % 3) * 0.2; c.beginPath(); c.arc(((i * 0.618034 + 0.07) % 1) * w, ((i * 0.754878 + 0.1) % 1) * h * 0.6, r * (0.6 + (i % 3) * 0.4), 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+};
+// Everything is laid out in a 108-unit square; the middle 66 are always visible.
+const scene = (c) => {
+  c.save(); c.translate(54, 54);
+  const g = c.createRadialGradient(13, -17, 6, 13, -17, 30);
+  g.addColorStop(0, 'rgba(255,243,223,.5)'); g.addColorStop(1, 'rgba(255,243,223,0)');
+  c.fillStyle = g; c.fillRect(-54, -54, 108, 108);
+  c.save(); c.translate(12, -17); art.moon(c, 13); c.restore();
+  c.save(); c.translate(0, 72); art.planetBody(c, PLANETS[0], 60, 1, false); c.restore();
+  c.save(); c.translate(-4, 14); c.scale(1.22, 1.22); art.animal(c, 'fox', true); c.restore();
+  c.restore();
+};
+const mono = (c) => {
+  c.translate(54, 54); c.fillStyle = '#fff';
+  c.beginPath(); c.arc(21, -21, 9, 0, TAU); c.fill();
+  c.beginPath(); c.arc(0, 72, 60, 0, TAU); c.fill();
+  c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(-2, 6, 19, 0, TAU); c.fill();
+  c.globalCompositeOperation = 'source-over'; c.beginPath(); c.arc(-2, 6, 16, 0, TAU); c.fill();
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-2 + s * 15, 2); c.lineTo(-2 + s * 14, -18); c.lineTo(-2 + s * 3, -8); c.fill(); }
+  c.globalCompositeOperation = 'destination-out'; c.lineWidth = 2.6; c.lineCap = 'round';
+  for (const s of [-1, 1]) { c.beginPath(); c.arc(-2 + s * 7, 5, 3.8, 0.25, Math.PI - 0.25); c.stroke(); }
+};
+const full = (size, zoom, clip) => make(size, size, (c) => {
+  if (clip) { c.beginPath(); clip === 'round' ? c.arc(size / 2, size / 2, size / 2, 0, TAU) : c.roundRect(0, 0, size, size, size * 0.2); c.clip(); }
+  sky(c, size, size); stars(c, size, size, 14, size / 200);
+  const k = (size / 108) * zoom; c.translate(size / 2, size / 2); c.scale(k, k); c.translate(-54, -54); scene(c);
+});
+
+window.images = async () => {
+  await document.fonts.load('600 90px Fredoka');
+  const out = {
+    'store/icon-512.png': full(512, 1.32),
+    'store/feature-graphic-1024x500.png': make(1024, 500, (c, w, h) => {
+      sky(c, w, h); stars(c, w, h, 60, 1.8);
+      const p = PLANETS[13], R = 215, x = 735, y = 470;
+      c.save(); c.translate(x, y);
+      c.fillStyle = 'rgba(255,243,223,.22)'; c.beginPath(); c.moveTo(-28, -385); c.lineTo(28, -385); c.lineTo(95, -200); c.lineTo(-95, -200); c.fill();
+      const g = c.createRadialGradient(0, -392, 30, 0, -392, 150); g.addColorStop(0, 'rgba(255,243,223,.45)'); g.addColorStop(1, 'rgba(255,243,223,0)');
+      c.fillStyle = g; c.fillRect(-160, -550, 320, 320);
+      c.save(); c.translate(0, -392); art.moon(c, 52); c.restore();
+      art.planetBody(c, p, R, 1.7);
+      p.animals.forEach((a, i) => { c.save(); c.rotate((i * TAU) / 6); c.translate(0, -R); c.scale(1.7, 1.7); c.save(); c.translate(-17, 0); art.windowLight(c, i !== 1); c.restore(); c.translate(17, 2); art.animal(c, ['cat', 'frog', 'fox', 'owl', 'bunny', 'bear'][i], i !== 1); c.restore(); });
+      c.restore();
+      c.fillStyle = art.CREAM; c.font = '600 104px Fredoka'; c.fillText('Planet', 70, 230); c.fillText('Hush', 70, 335);
+    }),
+    'res/drawable-nodpi/splash_icon.png': make(576, 576, (c) => { c.beginPath(); c.arc(288, 288, 190, 0, TAU); c.clip(); c.translate(96, 96); c.save(); sky(c, 384, 384); c.restore(); c.scale(384 / 108 * 1.25, 384 / 108 * 1.25); c.translate(-10.8, -10.8); scene(c); }),
+  };
+  for (const [d, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
+    const layer = (paint) => make(108 * k, 108 * k, (c) => { c.scale(k, k); paint(c); });
+    out[`res/mipmap-${d}/ic_launcher.png`] = full(48 * k, 1.4, 'square');
+    out[`res/mipmap-${d}/ic_launcher_round.png`] = full(48 * k, 1.4, 'round');
+    out[`res/mipmap-${d}/ic_launcher_foreground.png`] = layer(scene);
+    out[`res/mipmap-${d}/ic_launcher_background.png`] = layer((c) => { sky(c, 108, 108); stars(c, 108, 108, 14, 0.6); });
+    out[`res/mipmap-${d}/ic_launcher_monochrome.png`] = layer(mono);
+  }
+  return out;
+};
+</script>
