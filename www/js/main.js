@@ -9,8 +9,10 @@ import * as audio from './audio.js';
 import * as store from './storage.js';
 import { AD_COINS, addCoins, buy, recordWin } from './save-data.js';
 import { openPrivacyOptions, privacyOptions, showRewarded } from './ads.js';
+import { askLater, findUpdate, installUpdate } from './update.js';
+import { repaintBackdrop, setBackdropQuality } from './map-art.js';
 import { LESSON_NAMES, lessonsFor, teach } from './tutorial.js';
-import { $, buildHelpers, buildMap, buildShop, paintStars, refreshGoods, refreshMap, scrollMapTo, shopNote } from './screens.js';
+import { $, buildHelpers, buildMap, buildShop, fillPolicy, paintStars, refreshGoods, refreshMap, scrollMapTo, shopNote } from './screens.js';
 
 const REASONS = { fast: 'Too fast!', frog: 'Croak!', sun: 'Too hot!' };
 const HELPERS_FROM = 3;              // helpers appear on the fourth planet
@@ -34,6 +36,8 @@ function guessLevel() {
 function applyGraphics() {
   level = store.data.graphics ?? guessLevel();
   view.setQuality(level);
+  setBackdropQuality(level);
+  document.body.dataset.graphics = level;
 }
 
 // Steps down when frames stay slow, unless the player chose a setting.
@@ -170,7 +174,19 @@ function openMap(focus = index) {
   $('play').hidden = true; $('map').hidden = false;
   refreshMap(store.data);
   scrollMapTo(focus);
+  repaintBackdrop();
+  offerUpdate();
 }
+
+/* ---------- new version ---------- */
+
+let update = null;
+// Only ever asked on the map, never during a planet.
+function offerUpdate() {
+  if (!update || game || document.querySelector('dialog[open]')) return;
+  $('update').showModal();
+}
+async function checkUpdate() { update = await findUpdate(); offerUpdate(); }
 
 function pause() {
   if (!game || document.querySelector('dialog[open]')) return;
@@ -200,6 +216,8 @@ const ACTIONS = {
   shop: openShop,
   lessons: () => teach(LESSON_NAMES.filter((n) => store.data.seen.includes(n) || n === 'spin')),
   'ad-privacy': openPrivacyOptions,
+  policy: () => { fillPolicy(); $('policy').showModal(); $('policy').scrollTop = 0; },
+  update: (box) => { const found = update; box.close(); installUpdate(found); },
   close: (box) => box.close(),
   'ask-reset': () => $('reset').showModal(),
   reset: (box) => {
@@ -226,6 +244,8 @@ $('score').addEventListener('close', (e) => {
 });
 
 $('shop').addEventListener('close', run);
+// Also "Later", the back button and Esc.
+$('update').addEventListener('close', () => { if (update) askLater(update); update = null; });
 
 $('settings').addEventListener('change', (e) => {
   const { name, value, checked } = e.target;
@@ -256,7 +276,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 let resizeTimer;
 addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (game) { view.build(); view.draw(game); } }, 80);
+  resizeTimer = setTimeout(() => { if (game) { view.build(); view.draw(game); } else repaintBackdrop(); }, 80);
 });
 
 if (Capacitor.isNativePlatform()) {
@@ -281,10 +301,12 @@ async function boot() {
   const nextUp = PLANETS.findIndex((p) => !store.data.stars[p.name]);
   openMap(nextUp < 0 ? 0 : nextUp);
   document.fonts.load('600 20px Fredoka');
+  if (Capacitor.isNativePlatform()) App.getInfo().then(({ version }) => { $('version').textContent = `Version ${version}`; }).catch(() => {});
+  checkUpdate();
 }
 boot();
 
 // Test hook for tools/phone.mjs. Not present in release builds.
 if (import.meta.env.MODE === 'debug') {
-  Object.assign(window, { hush: { get game() { return game; }, get level() { return level; }, store, view, startPlanet, openMap, lessons: LESSON_NAMES } });
+  Object.assign(window, { hush: { get game() { return game; }, get level() { return level; }, store, view, startPlanet, openMap, lessons: LESSON_NAMES, offerUpdate(info) { update = info; offerUpdate(); } } });
 }

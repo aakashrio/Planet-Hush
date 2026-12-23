@@ -199,6 +199,31 @@ export function paintScene(c, W, H, planet, { stars = 60, glow = true, focus } =
   return list;
 }
 
+/* ---------- planet map ---------- */
+
+// Landscape and two sky pictures for each world on the map.
+const MAP = [
+  ['hills', 'birds', 'balloon'], ['lake', 'balloon', 'constellation'], ['peaks', 'lanterns', 'birds'], ['mushrooms', 'comet', 'rings'],
+  ['ocean', 'kites', 'birds'], ['forest', 'lanterns', 'constellation'], ['crystals', 'nebula', 'twin'], ['town', 'aurora', 'comet'],
+];
+const puff = (c, x, y, s) => { c.beginPath(); c.arc(x - s * 0.8, y, s * 0.5, 0, TAU); c.arc(x, y - s * 0.3, s * 0.75, 0, TAU); c.arc(x + s * 0.8, y, s * 0.5, 0, TAU); c.rect(x - s * 0.8, y, s * 1.6, s * 0.5); c.fill(); };
+
+export function paintWorld(c, W, H, w, planet) {
+  const { sky } = WORLDS[w], [land, one, two] = MAP[w], rnd = dice(w + 11);
+  const k = { sky, far: mix(sky[3], sky[2], 0.55), mid: mix(sky[2], sky[1], 0.6), near: mix(sky[1], sky[0], 0.6) };
+  const g = c.createLinearGradient(0, 0, 0, H * 0.9);
+  sky.forEach((col, i) => g.addColorStop([0, 0.25, 0.52, 0.78, 1][i], col));
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fff3df';
+  for (let i = 0; i < W * 0.3; i++) { const y = rnd() ** 1.3 * H * 0.7; c.globalAlpha = (0.3 + rnd() * 0.6) * (1 - y / (H * 0.75)); dot(c, rnd() * W, y, 0.6 + rnd() * 1.3); }
+  c.globalAlpha = 0.9;
+  c.save(); SKY[one](c, W, H, k, rnd, planet); c.restore();
+  c.save(); c.translate(W, H * 0.24); c.scale(-1, 1); SKY[two](c, W, H, k, rnd, planet); c.restore();
+  for (let i = 0; i < 6; i++) { c.fillStyle = '#ffffff'; c.globalAlpha = 0.09 + rnd() * 0.1; puff(c, W * (i % 2 ? 0.8 + rnd() * 0.2 : rnd() * 0.2), H * (0.2 + i * 0.09), 20 + rnd() * 22); }
+  c.globalAlpha = 1;
+  c.save(); LAND[land](c, W, H, k, rnd, planet); c.restore();
+}
+
 /* ---------- weather ---------- */
 
 const WEATHER = {

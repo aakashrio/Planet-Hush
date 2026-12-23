@@ -60,7 +60,9 @@ The original prototype file was not available, so the game was written from this
 - [x] Planet map, star rating, pause, saved progress
 - [x] Coins and a shop with three helpers, paid with coins or a rewarded ad
 - [x] AdMob rewarded ads with Google's **test** IDs, and the consent request
-- [x] Settings: sound, music, vibration, graphics (low, medium, high), how to play, reset
+- [x] Settings: sound, music, vibration, graphics (low, medium, high), how to play, privacy policy, reset
+- [x] Painted planet map with one scene for each world
+- [x] Update card when Google Play has a newer version
 - [x] Generated music and sounds
 - [x] Android project, icon and splash screen
 

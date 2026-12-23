@@ -24,34 +24,46 @@ button { transition: transform .12s; }
 button:active { transform: scale(.94); }
 
 /* Planet map */
-#map { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+#map { background: #0c0b2b; height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 #map header {
   position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   padding: calc(var(--top) + 12px) max(20px, calc(50% - 260px)) 28px;
-  background: linear-gradient(#1d1747 65%, #1d174700); pointer-events: none;
+  background: linear-gradient(#0c0b2bf5 66%, #0c0b2b00); pointer-events: none;
 }
 #map header > * { pointer-events: auto; }
 h1 { font-weight: 600; font-size: 28px; line-height: 1.1; }
 #map h1 { flex: 1; min-width: calc(100% - 70px); }
 .total { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 20px; }
 .total svg { color: var(--gold); width: 1.1em; height: 1.1em; }
-#path { margin-top: -28px; padding-top: 28px; }
+#path { position: relative; margin-top: -28px; padding-top: 28px; overflow: hidden; background: #1d1747; }
+.band { position: absolute; left: 0; width: 100%; pointer-events: none; }
 #trail { position: relative; max-width: 560px; margin: auto; }
 #trail > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #trail > svg path { fill: none; stroke: var(--cream); stroke-opacity: .4; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 15; vector-effect: non-scaling-stroke; }
+#trail > svg #walked { stroke: var(--gold); stroke-opacity: 1; stroke-width: 6; }
 .purse { border-radius: 99px; background: #fff3df2b; color: var(--cream); min-height: 44px; padding: 0 8px 0 12px; }
 .purse i { font-style: normal; width: 26px; height: 26px; line-height: 25px; border-radius: 50%; background: var(--cream); color: var(--ink); }
-.world { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 19px; color: var(--cream); display: flex; align-items: center; gap: 14px; padding: 0 24px; }
-.world::before, .world::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: #fff3df55; }
+.world { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 19px; }
+.world span { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 8px 0 20px; border-radius: 99px; background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 #2b164666; }
+.world small { display: flex; align-items: center; gap: 4px; font-size: 15px; padding: 3px 10px; border-radius: 99px; background: var(--ink); color: var(--cream); }
+.world small svg { width: 15px; height: 15px; color: var(--gold); }
+.world i { font-style: normal; }
 .planet {
-  position: absolute; width: 124px; height: 150px; margin: -75px 0 0 -62px; padding: 0;
+  isolation: isolate; position: absolute; width: 124px; height: 150px; margin: -75px 0 0 -62px; padding: 0;
   background: none; color: var(--cream); display: flex; flex-direction: column; align-items: center;
 }
 .planet canvas { width: 104px; height: 104px; margin-bottom: -8px; }
+.planet::before { content: ''; position: absolute; top: -14px; left: -4px; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(#fff3df59 40%, #fff3df00 70%); }
+.planet:disabled::before { background: radial-gradient(#0c0b2b73 40%, #0c0b2b00 70%); }
+.planet.next::after { content: ''; z-index: -1; position: absolute; top: 5px; left: 15px; width: 94px; height: 94px; border-radius: 50%; border: 4px solid var(--gold); animation: ring 2s ease-out infinite; }
+@keyframes ring { from { transform: scale(.8); opacity: .9; } to { transform: scale(1.45); opacity: 0; } }
+.planet > * { position: relative; }
 .planet b { font-weight: 600; font-size: 17px; line-height: 1.1; padding: 3px 12px; border-radius: 99px; background: #2b1646b8; }
-.planet .stars { margin-top: 3px; }
+.planet .stars { margin-top: 4px; min-height: 0; padding: 2px 8px; border-radius: 99px; background: #2b1646b8; }
+.planet .stars svg { width: 18px; height: 18px; color: #fff3df40; }
+.planet .stars svg.on { color: var(--gold); }
 .planet:disabled { cursor: default; transform: none; }
-.planet:disabled canvas { filter: brightness(.45) saturate(.4); }
+.planet:disabled canvas { filter: brightness(.55) saturate(.5); }
 .planet .lock { position: absolute; top: 36px; }
 .planet.next canvas { animation: bob 2.6s ease-in-out infinite; }
 .planet.next b { background: var(--cream); color: var(--ink); }
@@ -139,7 +151,26 @@ legend { padding: 8px 0; }
 .choice span { display: grid; place-items: center; min-height: 48px; border-radius: 99px; font-size: 17px; }
 .choice input:checked + span { background: var(--ink); color: var(--cream); font-weight: 600; }
 .choice input:focus-visible + span { outline: 3px solid var(--gold); }
-.plain { background: none; text-align: left; padding: 0; width: 100%; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.links button { flex: 1 1 40%; min-height: 48px; padding: 0 10px; border-radius: 99px; background: #2b164617; font-size: 16px; }
+#version { text-align: center; font-size: 14px; opacity: .7; }
+#version:empty { display: none; }
+
+#policy { width: min(560px, calc(100vw - 24px)); padding: 0; position: fixed; text-align: left; justify-items: stretch; gap: 0; }
+#policy header { position: sticky; top: 0; background: var(--ink); color: var(--cream); padding: 22px 70px 20px 24px; }
+#policy h1 { font-size: 24px; }
+#policy .close { top: 10px; right: 12px; color: var(--cream); }
+#policy-text { padding: 14px 24px 28px; font-size: 16px; line-height: 1.5; user-select: text; -webkit-user-select: text; }
+#policy-text > p:first-child { opacity: .7; font-size: 14px; }
+#policy-text h2 { font-size: 18px; font-weight: 600; margin: 20px 0 4px; }
+#policy-text ul { padding-left: 20px; }
+#policy-text li { margin: 6px 0; }
+#policy-text a { color: #96437b; overflow-wrap: anywhere; }
+
+#update { gap: 14px; }
+#update .gift { width: 76px; height: 76px; }
+#update p { line-height: 1.35; text-wrap: balance; }
+#update .quiet { margin: 0; padding: 0 24px; color: var(--ink); }
 .quiet { background: none; min-height: 48px; margin-top: 10px; color: #8a2a50; }
 
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }

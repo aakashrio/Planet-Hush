@@ -29,6 +29,8 @@ Needs Node 24 or newer. For the phone: Android SDK 37 and JDK 21 or newer.
 | `game.js` | Rules, timers, win check |
 | `art.js` | Animals, houses, moon, sun |
 | `scenes.js` | Backgrounds and weather |
+| `map-art.js` | Scenery behind the planet map |
+| `update.js` | Asks Google Play for a newer version |
 | `draw.js` | Play screen and the three graphics settings |
 | `input.js` | Drag and arrow keys |
 | `audio.js` | Generated music and sounds |
@@ -41,6 +43,12 @@ Needs Node 24 or newer. For the phone: Android SDK 37 and JDK 21 or newer.
 ## Ads
 
 The app uses Google's public test ads. The real IDs are already filled in. For the version you publish, set `LIVE` to `true` in `www/js/ads-config.js`. Builds made with `npm run phone` always show test ads. Never tap live ads yourself.
+
+## New versions
+
+When Google Play has a newer version, the game shows an Update card on the planet map. "Later" hides it for three days. It works only in copies installed from Google Play, so test it there: install one version from internal testing, then upload another with a higher `versionCode`.
+
+The privacy policy in Settings is taken from `docs/privacy.html` when the app is built. The web page and the app always use the same text.
 
 ## Graphics settings
 

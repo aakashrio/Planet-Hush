@@ -2,11 +2,13 @@
 import { PLANETS, WORLDS } from './planets.js';
 import { ITEMS, AD_COINS } from './save-data.js';
 import { itemPicture, planetPicture } from './draw.js';
+import { buildBackdrop } from './map-art.js';
+import policyPage from '../../docs/privacy.html?raw';
 
 export const $ = (id) => document.getElementById(id);
 const STEP = 158;       // px between two planets on the map
 const GAP = 66;         // extra room for the name of each world
-const TOP = 96, END = 120 + GAP;
+const TOP = 360, END = 120 + GAP;
 const LAST = PLANETS.length - 1;
 
 export function paintStars(el, count) {
@@ -18,6 +20,11 @@ export function paintStars(el, count) {
 }
 
 // Planet 1 is at the bottom; the path climbs towards the last one.
+const curve = (points) => points.map((p, i) => {
+  if (!i) return `M${p.x} ${p.y}`;
+  const a = points[i - 1], mid = (a.y + p.y) / 2;
+  return `C${a.x} ${mid} ${p.x} ${mid} ${p.x} ${p.y}`;
+}).join('');
 const spot = (i) => ({ x: 50 + 27 * Math.sin(i * 1.15 + 0.3), y: TOP + (LAST - i) * STEP + (WORLDS.length - 1 - Math.floor(i / 5)) * GAP });
 
 export function buildMap(onPick) {
@@ -25,21 +32,16 @@ export function buildMap(onPick) {
   const height = spot(0).y + END;
   path.style.height = `calc(${height}px + var(--bottom))`;
   const points = PLANETS.map((_, i) => spot(i));
-  const d = points.map((p, i) => {
-    if (!i) return `M${p.x} ${p.y}`;
-    const a = points[i - 1], mid = (a.y + p.y) / 2;
-    return `C${a.x} ${mid} ${p.x} ${mid} ${p.x} ${p.y}`;
-  }).join('');
-  path.innerHTML = `<svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" style="height:${height}px" aria-hidden="true"><path d="${d}"/></svg>`;
-  // Each world has its own sky on the map too.
-  const stops = WORLDS.flatMap(({ sky }, w) => {
-    const top = spot(w * 5 + 4).y - 70, bottom = spot(w * 5).y + 75 + GAP;
-    return [[top, sky[1]], [(top + bottom) / 2, sky[2]], [bottom - 50, sky[3]]];
-  }).sort((a, b) => a[0] - b[0]);
-  $('path').style.background = `linear-gradient(${stops.map(([y, col]) => `${col} ${Math.round(y)}px`).join()})`;
+  path.innerHTML = `<svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" style="height:${height}px" aria-hidden="true"><path d="${curve(points)}"/><path id="walked"/></svg>`;
+  // Each world has its own scenery, from below its first planet up to the next world.
+  const PAD = 28, floor = (w) => (w < 0 ? height + 60 : w >= WORLDS.length ? -PAD : spot(w * 5).y + 141);
+  buildBackdrop($('path'), WORLDS.map((_, w) => {
+    const top = floor(w + 1);
+    return { top: top + PAD, height: (w ? floor(w) : floor(-1)) - top };
+  }));
   WORLDS.forEach((world, w) => {
     const h = document.createElement('p');
-    h.className = 'world'; h.textContent = world.name; h.style.top = `${spot(w * 5).y + 84}px`;
+    h.className = 'world'; h.innerHTML = `<span>${world.name}<small><svg aria-hidden="true"><use href="#i-star"/></svg><i></i></small></span>`; h.style.top = `${spot(w * 5).y + 84}px`;
     path.append(h);
   });
   PLANETS.forEach((planet, i) => {
@@ -66,6 +68,13 @@ export function refreshMap(data) {
     row.style.visibility = stars ? '' : 'hidden';
     b.setAttribute('aria-label', `${i + 1} ${name}, ${open ? `${stars} of 3 stars` : 'locked'}`);
   });
+  document.querySelectorAll('.world i').forEach((el, w) => {
+    const stars = PLANETS.slice(w * 5, w * 5 + 5).reduce((sum, p) => sum + (data.stars[p.name] ?? 0), 0);
+    el.textContent = `${stars}/15`;
+  });
+  // The part of the path that is already open is gold.
+  const reached = PLANETS.reduce((far, p, i) => (data.unlocked.includes(p.name) ? i : far), 0);
+  $('walked').setAttribute('d', curve(PLANETS.slice(0, reached + 1).map((_, i) => spot(i))));
   showCoins(data);
   $('total').textContent = `${Object.values(data.stars).reduce((a, b) => a + b, 0)}/${PLANETS.length * 3}`;
 }
@@ -73,6 +82,16 @@ export function refreshMap(data) {
 export function scrollMapTo(index) {
   const map = $('map');
   map.scrollTop = $('path').offsetTop + 28 + spot(index).y - map.clientHeight * 0.55;
+}
+
+// The same text as the web page, so there is only one policy to keep up to date.
+export function fillPolicy() {
+  const box = $('policy-text');
+  if (box.childElementCount) return;
+  const page = new DOMParser().parseFromString(policyPage, 'text/html');
+  const date = page.querySelector('header p');
+  box.append(date, ...page.querySelector('main').children);
+  for (const a of box.querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener'; }
 }
 
 export function showCoins(data) {

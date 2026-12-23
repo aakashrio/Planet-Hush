@@ -19,6 +19,7 @@
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.500l2.8 6 6.5.8-4.8 4.5 1.3 6.500L12 17.100l-5.8 3.2 1.3-6.500L2.7 9.300l6.5-.8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
     <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#e8982a"/><circle cx="12" cy="12" r="8.5" fill="#ffc646"/><path d="M14.5 6.5a6 6 0 1 0 2.8 8.2 5 5 0 0 1-2.8-8.2z" fill="#e8982a"/></symbol>
     <symbol id="i-ad" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 8.3v7.4l6-3.7z"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2.5" fill="#a9558c"/><rect x="1.500" y="7" width="21" height="5.500" rx="1.800" fill="#c86fa6"/><path d="M10 7h4v15h-4z" fill="#ffc646"/><path d="M12 7C8 7 5.500 5.500 6 3.500S10.500 2 12 7c1.500-5 5.500-5.500 6-3.500S16 7 12 7z" fill="none" stroke="#ffc646" stroke-width="2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -73,9 +74,13 @@
         <label><input type="radio" name="graphics" value="high"><span>High</span></label>
       </div>
     </fieldset>
-    <button class="line plain" data-do="lessons">How to play</button>
-    <button class="line plain" data-do="ad-privacy" id="ad-privacy" hidden>Ad privacy</button>
+    <div class="links">
+      <button data-do="lessons">How to play</button>
+      <button data-do="policy">Privacy policy</button>
+      <button data-do="ad-privacy" id="ad-privacy" hidden>Ad privacy</button>
+    </div>
     <button class="quiet" data-do="ask-reset">Reset progress</button>
+    <p id="version"></p>
   </dialog>
 
   <dialog id="reset" aria-labelledby="reset-title">
@@ -84,6 +89,20 @@
       <button class="pill" data-do="close" autofocus>Keep</button>
       <button class="pill danger" data-do="reset">Reset</button>
     </div>
+  </dialog>
+
+  <dialog id="policy" aria-labelledby="policy-title" closedby="any">
+    <header><h1 id="policy-title">Privacy policy</h1>
+      <button class="close" data-do="close" aria-label="Close" autofocus><svg><use href="#i-close"/></svg></button></header>
+    <div id="policy-text"></div>
+  </dialog>
+
+  <dialog id="update" aria-labelledby="update-title">
+    <svg class="gift" aria-hidden="true"><use href="#i-gift"/></svg>
+    <h1 id="update-title">New version ready</h1>
+    <p>Update from Google Play. Your stars and coins stay.</p>
+    <button class="big" data-do="update" autofocus>Update</button>
+    <button class="quiet" data-do="close">Later</button>
   </dialog>
 
   <dialog id="shop" aria-labelledby="shop-title" closedby="any">
