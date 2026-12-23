@@ -59,5 +59,9 @@ export const play = {
   sleep: () => { note(784, { len: 0.7, vol: 0.28 }); note(587.3, { at: 0.16, len: 0.8, vol: 0.28 }); note(392, { at: 0.34, len: 1.2, vol: 0.28 }); },
   wake: () => { note(330, { len: 0.16, vol: 0.32, type: 'triangle', to: 620 }); note(500, { at: 0.13, len: 0.2, vol: 0.28, type: 'triangle', to: 820 }); },
   croak: () => { for (let i = 0; i < 5; i++) note(125, { at: i * 0.045, len: 0.06, vol: 0.24, type: 'sawtooth', to: 85 }); },
+  saved: () => { note(523, { len: 0.5, vol: 0.26 }); note(784, { at: 0.08, len: 0.7, vol: 0.26 }); },
+  coin: () => { note(988, { len: 0.12, vol: 0.2 }); note(1319, { at: 0.08, len: 0.4, vol: 0.2 }); },
+  power: () => [523, 659, 784, 1047].forEach((f, i) => note(f, { at: i * 0.07, len: 0.6, vol: 0.2 })),
+  no: () => note(196, { len: 0.2, vol: 0.26, type: 'triangle', to: 150 }),
   win: () => [392, 493.9, 587.3, 784, 987.8].forEach((f, i) => note(f, { at: i * 0.14, len: 1.4, vol: 0.24 })),
 };

@@ -7,6 +7,7 @@ const STEP = 1 / 60;        // longest simulation step
 const DRAIN = 0.35;         // how fast an unfinished sleep ring empties
 const FRICTION = 2.4;       // inertia after the finger lifts
 const KEY_SPEED = 1.15;     // rad/s with the arrow keys
+const BOOST_TIME = 20;      // s a Moonlight Boost lasts; sleep fills twice as fast
 const SHAKE_PAUSE = 1.2;    // s between two wake-ups caused by fast spinning
 
 // Angle folded into -PI..PI. 0 is straight up, under the moon.
@@ -40,6 +41,9 @@ export class Game {
     this.shakeWait = 0;
     this.hasCloud = planet.rules.includes('cloud');
     this.hasSun = planet.rules.includes('sun');
+    this.hasWind = planet.rules.includes('wind');
+    this.boost = 0;          // s of Moonlight Boost left
+    this.shield = false;     // a blanket stops the next wake-up
   }
 
   get speed() { return Math.abs(this.vel); }
@@ -54,6 +58,38 @@ export class Game {
   }
   get moonHidden() {
     return this.hasCloud && Math.abs(this.cloudX) < this.tune.COVER / this.tune.CLOUD;
+  }
+
+  // Gust strength, -1..1. The sign is the direction, which alternates.
+  get wind() {
+    if (!this.hasWind) return 0;
+    const { WIND, GUST } = this.tune;
+    const n = Math.floor(this.time / WIND), t = this.time - n * WIND - (WIND - GUST);
+    return t < 0 ? 0 : Math.sin((t / GUST) * Math.PI) * (n % 2 ? -1 : 1);
+  }
+
+  // A raccoon only settles when every other animal is asleep.
+  waiting(house) {
+    return house.type === 'raccoon' && this.houses.some((h) => h.type !== 'raccoon' && !h.asleep);
+  }
+
+  // Helpers from the shop. Returns false when the helper would be wasted.
+  use(item) {
+    if (this.done) return false;
+    if (item === 'boost') {
+      if (this.boost > 0) return false;
+      this.boost = BOOST_TIME;
+    } else if (item === 'blanket') {
+      if (this.shield) return false;
+      this.shield = true;
+    } else if (item === 'lullaby') {
+      const h = this.houses.filter((x) => !x.asleep && !this.waiting(x))
+        .sort((a, b) => Math.abs(this.place(a)) - Math.abs(this.place(b)))[0];
+      if (!h) return false;
+      this.#settle(h);
+      this.#checkDone();
+    } else return false;
+    return true;
   }
 
   place(house) { return wrap(house.angle + this.rot); }
@@ -75,6 +111,9 @@ export class Game {
       else this.vel *= Math.exp(-FRICTION * dt);
       this.rot += this.vel * dt;
     }
+    // The wind moves the planet but never counts as spinning too fast.
+    this.rot += this.wind * this.tune.PUSH * dt;
+    this.boost = Math.max(0, this.boost - dt);
     this.#checkSpeed(dt);
 
     const t = this.tune;
@@ -87,7 +126,7 @@ export class Game {
         h.warm = Math.max(0, h.warm + (inSun ? dt : -dt) / t.WARM);
         if (h.warm >= 1) this.#wake(h, 'sun');
       } else if (Math.abs(at) < t.BEAM) {
-        if (calm && !hidden) h.sleep += dt / t.SLEEP;
+        if (calm && !hidden && !this.waiting(h)) h.sleep += (dt * (this.boost > 0 ? 2 : 1)) / t.SLEEP;
         if (h.sleep >= 1) this.#settle(h);
       } else {
         h.sleep = Math.max(0, h.sleep - (dt * DRAIN) / t.SLEEP);
@@ -95,10 +134,13 @@ export class Game {
     }
     this.houses.forEach((h, i) => { if (h.type === 'frog' && !h.asleep) this.#frog(h, i, dt); });
 
-    if (this.houses.every((h) => h.asleep)) {
-      this.done = true;
-      this.emit('done', { stars: this.stars });
-    }
+    this.#checkDone();
+  }
+
+  #checkDone() {
+    if (this.done || !this.houses.every((h) => h.asleep)) return;
+    this.done = true;
+    this.emit('done', { stars: this.stars });
   }
 
   #checkSpeed(dt) {
@@ -127,7 +169,13 @@ export class Game {
   }
 
   #wake(h, cause) {
-    Object.assign(h, { asleep: false, sleep: 0, warm: 0, croak: this.tune.CROAK, changed: this.time });
+    if (this.shield) {
+      this.shield = false;
+      h.warm = 0;
+      this.emit('saved', { house: h, cause });
+      return;
+    }
+    Object.assign(h, { asleep: false, sleep: 0, warm: 0, croak: this.tune.CROAK, changed: this.time, cause });
     this.wakes++;
     this.emit('wake', { house: h, cause });
   }

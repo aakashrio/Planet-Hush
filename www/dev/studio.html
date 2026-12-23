@@ -4,8 +4,7 @@
 <style>@font-face{font-family:Fredoka;font-weight:600;src:url('../fonts/fredoka-latin-600-normal.woff2')}</style>
 <script type="module">
 import * as art from '../js/art.js';
-import { SKY } from '../js/draw.js';
-import { PLANETS } from '../js/planets.js';
+import { PLANETS, WORLDS } from '../js/planets.js';
 const TAU = Math.PI * 2;
 
 const make = (w, h, paint) => {
@@ -14,7 +13,7 @@ const make = (w, h, paint) => {
 };
 const sky = (c, w, h) => {
   const g = c.createLinearGradient(0, 0, 0, h);
-  SKY.forEach((s, i) => g.addColorStop(i / 4, s)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  WORLDS[0].sky.forEach((s, i) => g.addColorStop(i / 4, s)); c.fillStyle = g; c.fillRect(0, 0, w, h);
 };
 const stars = (c, w, h, n, r) => {
   c.fillStyle = art.CREAM;

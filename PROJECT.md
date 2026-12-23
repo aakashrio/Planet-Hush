@@ -51,21 +51,20 @@ Keep the AdMob plugin's major version compatible with the installed Capacitor ve
 
 ## 4. Current status
 
-The original prototype file was not available, so the game was written from this brief. Build order steps 1 to 4 are done.
+The original prototype file was not available, so the game was written from this brief.
 
 **Done**
 
-- [x] Spin control with drag, inertia and arrow keys
-- [x] 20 planets and 6 animals, each with awake and asleep poses
-- [x] Cloud, frog and sun rules
+- [x] 40 planets in 8 worlds, each with its own background, and 7 animals
+- [x] Cloud, frog, sun, wind and raccoon rules, each with an animated lesson
 - [x] Planet map, star rating, pause, saved progress
-- [x] Settings: sound, music, vibration, graphics (low, medium, high), reset
+- [x] Coins and a shop with three helpers, paid with coins or a rewarded ad
+- [x] AdMob rewarded ads with Google's **test** IDs, and the consent request
+- [x] Settings: sound, music, vibration, graphics (low, medium, high), how to play, reset
 - [x] Generated music and sounds
 - [x] Android project, icon and splash screen
 
-**Tested:** `npm test` finishes all 20 planets with no wake-ups. `npm run phone:test` plays on a connected phone.
-
-**Not built yet:** Moonlight Boost, extra unlocks, ads, consent message.
+**Not built yet:** the once-a-day interstitial, live ad IDs, bonus planets.
 
 ## 5. How the game works
 
@@ -98,6 +97,25 @@ The sleep ring fills only while the spin speed is below 60% of `TOO_FAST`.
 | Cloud | Crosses the moon about every 7.7 s. Sleep progress pauses while the moon is hidden, and is not lost |
 | Frog | While awake, it croaks and wakes one sleeping neighbour |
 | Sun | Fixed at the bottom. It slowly warms and wakes a sleeper left there |
+| Wind | A gust pushes the planet, left and right in turn. It never counts as spinning too fast |
+| Raccoon | Falls asleep only when every other animal is asleep |
+
+### Helpers and coins
+
+Defined in `save-data.js`. A new player starts with one of each helper.
+
+| Helper | Price | Effect |
+|---|---|---|
+| Moonlight | 40 | Sleep comes twice as fast for 20 seconds |
+| Blanket | 50 | Stops the next wake-up |
+| Lullaby | 70 | The awake animal nearest the moon sleeps at once |
+
+| Coins for | Amount |
+|---|---|
+| Finishing a planet, every time | 5 per star |
+| First finish | 20 extra |
+| Each star not earned before | 10 extra |
+| Watching an ad in the shop | 40 |
 
 ### Planets
 
@@ -125,6 +143,26 @@ Later planets also change the tuning values (see `tune` in `planets.js`): a fast
 | 18 | Obsidian | bear, cat, frog, owl, bunny, fox, frog, bunny | cloud, sun, frog |
 | 19 | Comet | frog, fox, owl, frog, bunny, cat, frog, bear | cloud, sun, frog |
 | 20 | Stardust | frog, cat, bear, frog, owl, fox, frog, bunny | cloud, sun, frog |
+| 21 | Breeze | fox, bunny, cat, owl, bear | wind |
+| 22 | Kite | cat, bear, owl, fox, bunny, cat | wind, cloud |
+| 23 | Heather | owl, frog, bunny, cat, fox, bear | wind, frog |
+| 24 | Sail | bear, cat, fox, bunny, owl, fox, cat | wind, cloud |
+| 25 | Summit | fox, owl, bunny, cat, bear, owl, bunny | wind, sun, cloud |
+| 26 | Hollow | raccoon, fox, bunny, owl, bear | raccoon |
+| 27 | Thicket | cat, frog, bear, raccoon, fox, bunny | raccoon, frog |
+| 28 | Bramble | bunny, raccoon, owl, cat, bear, fox, bunny | raccoon, wind, cloud |
+| 29 | Moss | frog, cat, owl, raccoon, bear, fox, bunny | raccoon, frog, cloud |
+| 30 | Lantern | fox, bear, raccoon, bunny, cat, raccoon, owl | raccoon, sun, cloud |
+| 31 | Drift | owl, frog, fox, bear, cat, bunny, owl | wind, sun, frog |
+| 32 | Echo | frog, bear, raccoon, cat, fox, frog, bunny | raccoon, frog, cloud, wind |
+| 33 | Tide | bunny, frog, owl, cat, raccoon, fox, bear | raccoon, frog, sun, cloud |
+| 34 | Cavern | frog, fox, owl, bear, frog, cat, bunny | wind, frog, sun, cloud |
+| 35 | Mirage | cat, frog, bear, raccoon, fox, frog, owl | raccoon, frog, sun, wind |
+| 36 | Nebula | frog, bunny, fox, raccoon, cat, frog, bear | raccoon, frog, sun, cloud, wind |
+| 37 | Orbit | bear, frog, cat, fox, owl, frog, bunny, raccoon | raccoon, frog, sun, cloud |
+| 38 | Eclipse | fox, frog, bunny, raccoon, bear, frog, cat, owl | raccoon, frog, sun, cloud, wind |
+| 39 | Solstice | frog, cat, raccoon, frog, bear, owl, frog, fox | raccoon, frog, sun, cloud, wind |
+| 40 | Hush | frog, raccoon, bunny, frog, owl, raccoon, frog, bear | raccoon, frog, sun, cloud, wind |
 
 ### Stars
 
@@ -157,12 +195,9 @@ Remove the prototype's Skip button before release.
 
 ## 8. Features to build
 
-### Moonlight Boost
+### Moonlight Boost (done)
 
-- Optional rewarded ad.
-- Reward: `SLEEP` drops from 2.6 s to 1.3 s for 20 seconds (starting values, to be tuned).
-- Pause the game while the ad is open.
-- Give the reward only after the plugin reports that it was earned.
+Built as one of the three helpers. The game is paused while the shop or an ad is open, and the reward is given only after the plugin reports that it was earned.
 
 ### Unlocks
 
@@ -282,7 +317,6 @@ Confirm the package name before running `cap init`. It cannot be changed after t
 
 ## 14. Later ideas
 
-- Night owl: sleeps only after everyone else
 - Best friends: two animals that must sleep one after the other
 - Shooting star: tap for a few seconds of extra moonlight
 - A shareable picture of the sleeping planet

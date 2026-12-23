@@ -27,7 +27,12 @@ const saved = await page.run('JSON.stringify(hush.store.data)');
 try {
   console.log('safe area:', await page.run(`getComputedStyle(document.querySelector('#map header')).paddingTop + ', screen ' + innerWidth + 'x' + innerHeight`));
   shot('map');
-  await page.run('hush.startPlanet(0); 1'); await sleep(800);
+  // A new player sees the first lesson, and the planet waits for it.
+  await page.run('hush.store.data.seen=[]; hush.startPlanet(0); 1'); await sleep(1500);
+  shot('lesson');
+  check('lesson opens and the planet waits', await page.run(`document.getElementById('lesson').open && hush.game.time === 0`));
+  await key('KEYCODE_BACK');
+  check('the planet starts after the lesson', await page.run(`!document.querySelector('dialog[open]') && hush.game.time > 0 && hush.store.data.seen.includes('spin')`));
   shot('play');
   await key('KEYCODE_HOME');
   const t1 = await page.run('hush.game.time'); await sleep(1000);
@@ -38,7 +43,7 @@ try {
   check('back closes the pause box', await page.run(`!document.querySelector('dialog[open]') && !!hush.game`));
   await key('KEYCODE_BACK');
   check('back goes from play to the map', await page.run(`!hush.game && !document.getElementById('map').hidden`));
-  await page.run(`hush.startPlanet(0); hush.game.houses.forEach(h=>{h.asleep=true}); 1`); await sleep(1900);
+  await page.run(`hush.store.data.stars={}; hush.store.data.coins=0; hush.startPlanet(0); hush.game.houses.forEach(h=>{h.asleep=true}); 1`); await sleep(1900);
   await page.run(`document.querySelector('#score [data-do=continue]').click(); 1`); await sleep(600);
   await key('KEYCODE_BACK');
   check('back on the map leaves the app', !front());
@@ -48,7 +53,7 @@ try {
   page.close();
   adb('shell', 'am', 'force-stop', ID);
   page = await open();
-  check('stars survive a restart', await page.run(`hush.store.data.stars.Meadow === 3 && !document.querySelectorAll('.planet')[1].disabled`));
+  check('stars and coins survive a restart', await page.run(`hush.store.data.stars.Meadow === 3 && hush.store.data.coins === 65 && !document.querySelectorAll('.planet')[1].disabled`));
 } finally {
   await page.run(`Object.assign(hush.store.data, ${saved}); hush.store.save(); hush.openMap(0); 1`);
   await sleep(500);

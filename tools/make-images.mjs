@@ -37,12 +37,14 @@ try {
     ['4-sun', `hush.startPlanet(9); set(0, [2,3,4], {0:.7}); game.houses[3].warm=.4; game.time = 1.2`],
     ['5-stars', `hush.startPlanet(16); set(0.785, [0,1,2,3,4,5,6], {7:.95}); game.time=1`, 4200],
     ['6-map', `hush.store.data.stars={Meadow:3,Clover:3,Ember:3,Willow:2,Coral:3,Lagoon:3,Fern:2}; hush.store.data.unlocked=['Meadow','Clover','Ember','Willow','Coral','Lagoon','Fern','Marsh']; hush.openMap(6)`],
+    ['7-wind', `hush.startPlanet(23); set(0.02, [2,4], {0:.6}); game.time = 5.6; game.use('boost')`],
+    ['8-raccoon', `hush.startPlanet(25); set(0.03, [1,2,3,4], {0:.5})`],
   ];
-  const helper = `window.set=(rot,asleep,part)=>{const g=window.game=hush.game;g.rot=rot;g.time=2;asleep.forEach(i=>{g.houses[i].asleep=true;g.houses[i].sleep=1});for(const i in part)g.houses[i].sleep=part[i];document.getElementById('hint').classList.remove('show')}`;
+  const helper = `window.set=(rot,asleep,part)=>{const g=window.game=hush.game;g.rot=rot;g.time=2;asleep.forEach(i=>{g.houses[i].asleep=true;g.houses[i].sleep=1});for(const i in part)g.houses[i].sleep=part[i]}`;
   for (const [folder, width, height, scale] of [['phone', 405, 720, 1080 / 405], ['tablet-7', 600, 960, 2], ['tablet-10', 800, 1280, 2]]) {
     await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: true });
     await open('index.html');
-    await page.run(`localStorage.clear(); hush.store.data.graphics='high'; hush.view.setQuality('high'); ${helper}`);
+    await page.run(`localStorage.clear(); hush.store.data.seen=[...hush.lessons]; hush.store.data.coins=185; hush.store.data.graphics='high'; hush.view.setQuality('high'); ${helper}`);
     for (const [name, code, wait = 350] of shots) {
       await page.run(`document.querySelectorAll('dialog[open]').forEach(d=>{d.dataset.next='none';d.close()}); ${code}; 1`);
       await sleep(wait);

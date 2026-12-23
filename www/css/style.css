@@ -26,18 +26,23 @@ button:active { transform: scale(.94); }
 /* Planet map */
 #map { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 #map header {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   padding: calc(var(--top) + 12px) max(20px, calc(50% - 260px)) 28px;
   background: linear-gradient(#1d1747 65%, #1d174700); pointer-events: none;
 }
 #map header > * { pointer-events: auto; }
 h1 { font-weight: 600; font-size: 28px; line-height: 1.1; }
-#map h1 { flex: 1; }
+#map h1 { flex: 1; min-width: calc(100% - 70px); }
 .total { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 20px; }
 .total svg { color: var(--gold); width: 1.1em; height: 1.1em; }
-#path { position: relative; max-width: 560px; margin: auto; }
-#path > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#path > svg path { fill: none; stroke: var(--cream); stroke-opacity: .4; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 15; vector-effect: non-scaling-stroke; }
+#path { margin-top: -28px; padding-top: 28px; }
+#trail { position: relative; max-width: 560px; margin: auto; }
+#trail > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#trail > svg path { fill: none; stroke: var(--cream); stroke-opacity: .4; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 15; vector-effect: non-scaling-stroke; }
+.purse { border-radius: 99px; background: #fff3df2b; color: var(--cream); min-height: 44px; padding: 0 8px 0 12px; }
+.purse i { font-style: normal; width: 26px; height: 26px; line-height: 25px; border-radius: 50%; background: var(--cream); color: var(--ink); }
+.world { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 19px; color: var(--cream); display: flex; align-items: center; gap: 14px; padding: 0 24px; }
+.world::before, .world::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: #fff3df55; }
 .planet {
   position: absolute; width: 124px; height: 150px; margin: -75px 0 0 -62px; padding: 0;
   background: none; color: var(--cream); display: flex; flex-direction: column; align-items: center;
@@ -65,12 +70,12 @@ h1 { font-weight: 600; font-size: 28px; line-height: 1.1; }
 }
 .bar button { pointer-events: auto; }
 .bar .stars svg { width: 30px; height: 30px; }
-#hint {
-  position: absolute; left: 50%; bottom: calc(var(--bottom) + 22px); transform: translate(-50%, 16px);
-  width: max-content; max-width: calc(100% - 40px); padding: 10px 20px; border-radius: 22px;
-  background: var(--ink); text-align: center; opacity: 0; transition: .4s; pointer-events: none;
-}
-#hint.show { opacity: 1; transform: translate(-50%, 0); }
+#helpers { position: absolute; right: 20px; top: calc(var(--top) + 76px); display: grid; gap: 10px; }
+.helper { position: relative; width: 52px; height: 52px; border-radius: 50%; background: #fff3dfe6; display: grid; place-items: center; padding: 0; }
+.helper canvas { width: 40px; height: 40px; }
+.helper b { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: var(--ink); color: var(--cream); font: 600 14px/22px Fredoka, sans-serif; }
+.helper.empty { background: #fff3df99; }
+.helper.empty b { background: #a03468; }
 
 /* Dialogs */
 dialog {
@@ -95,6 +100,29 @@ dialog .round { background: #2b164617; }
 .stars.large svg:nth-child(3) { animation-delay: .4s; }
 @keyframes star { from { opacity: 0; transform: scale(.2) rotate(-60deg); } 70% { transform: scale(1.2); } }
 
+#lesson { padding: 24px 20px; gap: 14px; }
+#lesson canvas#lesson-picture { width: 278px; height: 236px; max-width: 100%; border-radius: 22px; }
+#lesson p { line-height: 1.35; min-height: 2.7em; text-wrap: balance; }
+#lesson-items { padding: 18px 0; gap: 10px; }
+#lesson-items canvas { width: 74px; height: 74px; background: #2b164612; border-radius: 50%; }
+
+.earned { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 26px; margin: -8px 0; }
+
+#shop { width: min(380px, calc(100vw - 24px)); padding: 24px 18px; gap: 12px; position: fixed; justify-items: stretch; }
+#shop h1, #shop > .total { justify-content: center; }
+.good { display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; text-align: left; padding: 12px; border-radius: 22px; background: #2b16460f; align-items: center; }
+.good + .good { margin-top: 10px; }
+.good > canvas, .good > svg { width: 52px; height: 52px; grid-row: span 2; }
+.good h2 { font-weight: 600; font-size: 18px; }
+.good h2 span { opacity: .65; font-weight: 500; }
+.good p { font-size: 15px; line-height: 1.25; }
+.good div { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
+.good button { flex: 1; min-height: 48px; border-radius: 99px; background: var(--ink); color: var(--cream); font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; }
+.good button.ad { background: #96437b; }
+.good button:disabled { opacity: .45; }
+#shop-note { min-height: 1.3em; text-align: center; font-size: 16px; }
+#shop-note:not(:empty) { position: sticky; bottom: 0; padding: 10px; border-radius: 99px; background: var(--ink); color: var(--cream); }
+
 #settings { justify-items: stretch; gap: 8px; text-align: left; position: fixed; }
 #settings h1 { margin-bottom: 8px; }
 .close { position: absolute; top: 18px; right: 18px; width: 48px; height: 48px; border-radius: 50%; background: none; display: grid; place-items: center; }
@@ -111,6 +139,7 @@ legend { padding: 8px 0; }
 .choice span { display: grid; place-items: center; min-height: 48px; border-radius: 99px; font-size: 17px; }
 .choice input:checked + span { background: var(--ink); color: var(--cream); font-weight: 600; }
 .choice input:focus-visible + span { outline: 3px solid var(--gold); }
+.plain { background: none; text-align: left; padding: 0; width: 100%; }
 .quiet { background: none; min-height: 48px; margin-top: 10px; color: #8a2a50; }
 
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }

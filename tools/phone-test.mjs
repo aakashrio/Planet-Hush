@@ -1,7 +1,8 @@
 // Plays planets on the connected phone with real touches and reports the frame
 // rate of each graphics setting. Run after `npm run phone`. The app must be open.
 // Progress on the phone is put back afterwards.
-//   npm run phone:test                  planets 1, 6 and 20, then all three settings
+//   npm run phone:test                  planets 1 and 40, then all three settings
+//   npm run phone:test -- 6 21          only these planets
 //   npm run phone:test -- browser       the same in Chrome on the phone
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -28,8 +29,8 @@ const touch = (type, x, y) => page.send('Input.dispatchTouchEvent', { type, touc
 const clear = `document.querySelectorAll('dialog[open]').forEach(d=>{d.dataset.next='none';d.close()});`;
 // Which way and how far to turn: awake frogs first, then the shortest turn.
 const PLAN = `(()=>{const g=hush.game;if(!g)return{over:true};const w=a=>a-Math.PI*2*Math.round(a/(Math.PI*2));
- const cost=h=>Math.abs(g.place(h))+(h.type==='frog'?0:10)+(g.hasSun&&g.houses.some(o=>o.asleep&&Math.PI-Math.abs(w(o.angle-h.angle))<g.tune.SUN)?1:0);
- if(!window.goal||window.goal.g!==g||window.goal.h.asleep){const h=g.houses.filter(h=>!h.asleep).sort((a,b)=>cost(a)-cost(b))[0];window.goal=h&&{g,h}}
+ const cost=h=>(h.type==='raccoon'?100:0)+Math.abs(g.place(h))+(h.type==='frog'?0:10)+(g.hasSun&&g.houses.some(o=>o.asleep&&Math.PI-Math.abs(w(o.angle-h.angle))<g.tune.SUN)?1:0);
+ if(!window.goal||window.goal.g!==g||window.goal.h.asleep||g.waiting(window.goal.h)){const h=g.houses.filter(h=>!h.asleep).sort((a,b)=>cost(a)-cost(b))[0];window.goal=h&&{g,h}}
  return{over:g.done,gap:window.goal?-g.place(window.goal.h):0,wakes:g.wakes,time:g.time}})()`;
 
 async function playPlanet(i) {
@@ -52,7 +53,7 @@ async function playPlanet(i) {
 }
 
 async function speed(level) {
-  await page.run(`${clear} hush.store.data.graphics='${level}'; hush.view.setQuality('${level}'); hush.startPlanet(19); hush.game.houses.forEach((h,i)=>{h.asleep=i%2>0;h.sleep=+h.asleep}); 1`);
+  await page.run(`${clear} hush.store.data.graphics='${level}'; hush.view.setQuality('${level}'); hush.startPlanet(39); hush.game.houses.forEach((h,i)=>{h.asleep=i%2>0;h.sleep=+h.asleep}); 1`);
   await sleep(600);
   const r = await page.run(`new Promise(ok=>{const t=[];let p=performance.now();const f=n=>{t.push(n-p);p=n;hush.game.vel=0.8;t.length<300?requestAnimationFrame(f):ok(t.slice(5))};requestAnimationFrame(f)})`);
   r.sort((a, b) => a - b);
@@ -63,9 +64,11 @@ async function speed(level) {
 
 try {
   console.log('phone:', await page.run('`${innerWidth}x${innerHeight} @${devicePixelRatio}, memory ${navigator.deviceMemory}, cores ${navigator.hardwareConcurrency}, picked ${hush.level}`'));
+  await page.run('hush.store.data.seen=[...hush.lessons]; 1');
+  const picked = process.argv.slice(2).map(Number).filter(Boolean);
   let ok = true;
-  for (const i of [0, 5, 19]) ok = (await playPlanet(i)) && ok;
-  for (const level of ['low', 'medium', 'high']) await speed(level);
+  for (const n of picked.length ? picked : [1, 40]) ok = (await playPlanet(n - 1)) && ok;
+  if (!picked.length) for (const level of ['low', 'medium', 'high']) await speed(level);
   console.log(ok ? 'all planets finished' : 'A PLANET WAS NOT FINISHED', '| errors:', page.errors.length ? page.errors : 'none');
 } finally {
   await page.run(`${clear} Object.assign(hush.store.data, ${saved}); hush.store.save(); hush.view.setQuality(hush.level); hush.openMap(0); 1`);

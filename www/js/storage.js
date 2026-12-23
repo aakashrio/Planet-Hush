@@ -22,7 +22,6 @@ export function save() {
 
 export function resetProgress() {
   const fresh = defaults();
-  data.stars = fresh.stars;
-  data.unlocked = fresh.unlocked;
+  for (const k of ['stars', 'unlocked', 'coins', 'items', 'seen']) data[k] = fresh[k];
   save();
 }

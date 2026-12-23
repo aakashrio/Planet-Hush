@@ -20,12 +20,13 @@ export function play(planet, { clumsy = 0, seed = 1, limit = 300 } = {}) {
   let target = null, top = 0, wait = 0, aim = 0, v = 0;
   game.held = true;
   while (!game.done && game.time < limit) {
-    if (!target || target.asleep) {
+    if (!target || target.asleep || game.waiting(target)) {
       // Awake frogs first, then the shortest turn.
       // Avoid parking a sleeper in the sun when there is another choice.
       const heated = (h) => game.hasSun && game.houses.some((o) => o.asleep
         && Math.PI - Math.abs(wrap(o.angle - h.angle)) < game.tune.SUN);
-      const cost = (h) => Math.abs(game.place(h)) + (h.type === 'frog' ? 0 : 10) + (heated(h) ? 1 : 0);
+      const cost = (h) => Math.abs(game.place(h)) + (h.type === 'frog' ? 0 : 10) + (heated(h) ? 1 : 0)
+        + (h.type === 'raccoon' ? 100 : 0);
       target = game.houses.filter((h) => !h.asleep).sort((a, b) => cost(a) - cost(b))[0];
       wait = clumsy * (0.3 + rnd() * 1.2);                        // slow to react
       top = 1.35 + clumsy * rnd() * 1.6;                          // hasty swipes

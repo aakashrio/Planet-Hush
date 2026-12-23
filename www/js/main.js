@@ -7,14 +7,13 @@ import { Renderer } from './draw.js';
 import { bindInput } from './input.js';
 import * as audio from './audio.js';
 import * as store from './storage.js';
-import { recordWin } from './save-data.js';
-import { $, buildMap, refreshMap, scrollMapTo, paintStars, showHint, hideHint } from './screens.js';
+import { AD_COINS, addCoins, buy, recordWin } from './save-data.js';
+import { openPrivacyOptions, privacyOptions, showRewarded } from './ads.js';
+import { LESSON_NAMES, lessonsFor, teach } from './tutorial.js';
+import { $, buildHelpers, buildMap, buildShop, paintStars, refreshGoods, refreshMap, scrollMapTo, shopNote } from './screens.js';
 
-const HINTS = {
-  cloud: 'Clouds hide the moon. Wait for them to pass.',
-  frog: 'Frogs wake their neighbours. Settle them first.',
-  sun: 'Keep sleepers out of the sun.',
-};
+const REASONS = { fast: 'Too fast!', frog: 'Croak!', sun: 'Too hot!' };
+const HELPERS_FROM = 3;              // helpers appear on the fourth planet
 const LEVELS = ['low', 'medium', 'high'];
 
 const view = new Renderer($('game'));
@@ -63,7 +62,7 @@ function tick(now) {
   watchSpeed(Math.min(0.25, real));
 }
 function run() {
-  if (frame || !game || document.hidden) return;
+  if (frame || !game || document.hidden || document.querySelector('dialog[open]')) return;
   last = performance.now(); meter.skip = 30;
   frame = requestAnimationFrame(tick);
 }
@@ -74,10 +73,17 @@ function stop() { cancelAnimationFrame(frame); frame = 0; releaseInput(); if (ga
 const buzz = (ms) => { if (store.data.vibration) navigator.vibrate?.(ms); };
 
 function onEvent(type, e) {
-  if (type === 'sleep') { audio.play.sleep(); buzz(12); view.burst(e.house, '#fff3df'); }
-  if (type === 'wake') { audio.play.wake(); buzz([25, 40, 25]); paintStars($('live-stars'), game.stars); }
-  if (type === 'croak') audio.play.croak();
-  if (type === 'done') setTimeout(finish, 1100, game);
+  if (type === 'sleep') { audio.play.sleep(); buzz(12); view.burst(e.house, '#fff3df'); view.ripple(e.house, '#fff3df'); }
+  if (type === 'wake') {
+    audio.play.wake(); buzz([25, 40, 25]); paintStars($('live-stars'), game.stars);
+    view.label(e.house, REASONS[e.cause], '#ffb0a0');
+  }
+  if (type === 'saved') { audio.play.saved(); buzz(12); view.label(e.house, 'Safe', '#b9caff'); view.burst(e.house, '#b9caff'); }
+  if (type === 'croak') { audio.play.croak(); view.ripple(e.house, '#dcf3b6'); }
+  if (type === 'done') {
+    for (const h of game.houses) view.burst(h, '#ffd66b');
+    setTimeout(finish, 1300, game);
+  }
 }
 
 function startPlanet(i) {
@@ -88,31 +94,79 @@ function startPlanet(i) {
   $('map').hidden = true; $('play').hidden = false;
   view.setPlanet(planet);
   paintStars($('live-stars'), 3);
-  const first = !store.data.stars[planet.name];
-  handGone = !(i === 0 && first); hand = handGone ? 0 : 1;
-  hideHint();
-  const rule = newRule(i);
-  if (rule && first) showHint(HINTS[rule]);
-  run();
+  handGone = !(i === 0 && !store.data.stars[planet.name]); hand = handGone ? 0 : 1;
+  $('helpers').hidden = i < HELPERS_FROM;
+  refreshGoods(store.data);
+  view.draw(game);
+  introduce(game, lessonsFor(i, newRule(i)).filter((name) => !store.data.seen.includes(name)));
+}
+
+// New rules are explained once, before the planet starts.
+async function introduce(started, lessons) {
+  if (lessons.length) {
+    await teach(lessons);
+    store.data.seen.push(...lessons);
+    store.save();
+  }
+  if (started === game) run();
+}
+
+function useHelper(item) {
+  if (!game || !frame) return;
+  if (!store.data.items[item]) { openShop(); return; }
+  if (!game.use(item)) { audio.play.no(); return; }
+  store.data.items[item]--;
+  store.save();
+  if (item !== 'lullaby') audio.play.power();
+  buzz(20);
+  refreshGoods(store.data);
+}
+
+/* ---------- shop ---------- */
+
+function openShop() {
+  stop();
+  shopNote('');
+  refreshGoods(store.data);
+  $('shop').showModal();
+}
+function buyHelper(item) {
+  if (!buy(store.data, item)) { audio.play.no(); return; }
+  audio.play.coin();
+  store.save();
+  refreshGoods(store.data);
+}
+// The reward is given only after the ad reports that it was earned.
+async function watchAd(reward) {
+  refreshGoods(store.data, true);
+  shopNote('Loading ad…');
+  const result = await showRewarded(() => $('shop').open && !document.hidden);
+  if (result === 'earned') {
+    if (reward === 'coins') addCoins(store.data, AD_COINS); else store.data.items[reward]++;
+    store.save();
+    audio.play.coin();
+  }
+  shopNote({ earned: 'Thank you!', closed: '', none: 'No ad right now. Try again later.' }[result]);
+  refreshGoods(store.data);
 }
 
 function finish(finished) {
   if (finished !== game) return;     // the player already left
   stop();
-  recordWin(store.data, index, game.stars);
+  const earned = recordWin(store.data, index, game.stars);
   store.save();
   audio.play.win();
-  hideHint();
   if ($('paused').open) $('paused').close();
   $('score-title').textContent = PLANETS[index].name;
+  if ($('shop').open) $('shop').close();
   paintStars($('score-stars'), game.stars);
+  $('earned').textContent = `+${earned}`;
   $('score').showModal();
 }
 
 function openMap(focus = index) {
   stop();
   game = null;
-  hideHint();
   $('play').hidden = true; $('map').hidden = false;
   refreshMap(store.data);
   scrollMapTo(focus);
@@ -132,6 +186,7 @@ function openSettings() {
   const box = $('settings');
   for (const k of ['sound', 'music', 'vibration']) box.querySelector(`[name=${k}]`).checked = store.data[k];
   box.querySelector(`[value=${level}]`).checked = true;
+  $('ad-privacy').hidden = !privacyOptions();
   box.showModal();
 }
 
@@ -142,6 +197,9 @@ const ACTIONS = {
   // An ad break belongs here later: after Continue, before the map.
   continue: (box) => { box.dataset.next = 'none'; box.close(); openMap(Math.min(index + 1, PLANETS.length - 1)); },
   settings: openSettings,
+  shop: openShop,
+  lessons: () => teach(LESSON_NAMES.filter((n) => store.data.seen.includes(n) || n === 'spin')),
+  'ad-privacy': openPrivacyOptions,
   close: (box) => box.close(),
   'ask-reset': () => $('reset').showModal(),
   reset: (box) => {
@@ -166,6 +224,8 @@ $('score').addEventListener('close', (e) => {
   if (e.target.dataset.next !== 'none') openMap(Math.min(index + 1, PLANETS.length - 1));
   delete e.target.dataset.next;
 });
+
+$('shop').addEventListener('close', run);
 
 $('settings').addEventListener('change', (e) => {
   const { name, value, checked } = e.target;
@@ -215,6 +275,8 @@ async function boot() {
   audio.setAudio({ sound: store.data.sound, music: store.data.music });
   applyGraphics();
   releaseInput = bindInput($('game'), view, () => (frame ? game : null), () => { handGone = true; });
+  buildHelpers(useHelper);
+  buildShop(buyHelper, watchAd);
   buildMap((i) => startPlanet(i));
   const nextUp = PLANETS.findIndex((p) => !store.data.stars[p.name]);
   openMap(nextUp < 0 ? 0 : nextUp);
@@ -224,5 +286,5 @@ boot();
 
 // Test hook for tools/phone.mjs. Not present in release builds.
 if (import.meta.env.MODE === 'debug') {
-  Object.assign(window, { hush: { get game() { return game; }, get level() { return level; }, store, view, startPlanet, openMap } });
+  Object.assign(window, { hush: { get game() { return game; }, get level() { return level; }, store, view, startPlanet, openMap, lessons: LESSON_NAMES } });
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, wrap, starsFor } from '../www/js/game.js';
 import { TUNING } from '../www/js/planets.js';
-import { clean, defaults, recordWin } from '../www/js/save-data.js';
+import { AD_COINS, ITEMS, buy, clean, defaults, recordWin } from '../www/js/save-data.js';
 
 const make = (animals, rules = [], tune) => {
   const log = [];
@@ -77,5 +77,60 @@ test('damaged or missing saves fall back to safe defaults', () => {
 test('winning unlocks the next planet and keeps the best stars', () => {
   const d = defaults(); recordWin(d, 0, 3); recordWin(d, 0, 1);
   assert.equal(d.stars.Meadow, 3); assert.deepEqual(d.unlocked, ['Meadow', 'Clover']);
-  recordWin(d, 19, 2); assert.equal(d.stars.Stardust, 2);
+  recordWin(d, 39, 2); assert.equal(d.stars.Hush, 2);
+});
+
+test('wind turns the planet but never wakes anyone by itself', () => {
+  const g = make(four, ['wind']); put(g, 0, 0); run(g, 2.7);
+  const before = g.rot; run(g, 5.3);
+  assert.ok(Math.abs(g.rot - before) > 0.5); assert.equal(g.wakes, 0);
+  assert.equal(make(four).wind, 0);
+});
+
+test('the raccoon settles only after everyone else', () => {
+  const g = make(['raccoon', 'fox', 'cat', 'bear'], ['raccoon']); put(g, 0, 0);
+  run(g, 5); assert.equal(g.houses[0].sleep, 0);
+  g.houses.slice(1).forEach((h) => { h.asleep = true; });
+  run(g, 2.7); assert.ok(g.houses[0].asleep && g.done);
+});
+
+test('Moonlight Boost doubles the speed for 20 seconds', () => {
+  const g = make(four); put(g, 0, 0);
+  assert.ok(g.use('boost')); assert.equal(g.use('boost'), false);
+  run(g, 1.4); assert.ok(g.houses[0].asleep);
+  run(g, 19); assert.equal(g.boost, 0);
+});
+
+test('a blanket stops exactly one wake-up', () => {
+  const g = make(four); put(g, 0, 0); run(g, 2.7);
+  assert.ok(g.use('blanket')); assert.equal(g.use('blanket'), false);
+  g.vel = 3; run(g, 0.05); assert.ok(g.houses[0].asleep); assert.equal(g.wakes, 0);
+  g.shakeWait = 0; g.vel = 3; run(g, 0.05); assert.equal(g.wakes, 1);
+});
+
+test('a lullaby settles the animal nearest the moon and can finish the planet', () => {
+  const g = make(['raccoon', 'fox'], ['raccoon']); put(g, 0, 0);
+  g.use('lullaby'); assert.ok(g.houses[1].asleep && !g.houses[0].asleep);
+  g.use('lullaby'); assert.ok(g.done); assert.equal(g.use('lullaby'), false);
+  assert.equal(g.log.filter((e) => e[0] === 'done').length, 1);
+});
+
+test('coins: first finish, new stars, and a little for replays', () => {
+  const d = defaults();
+  assert.equal(recordWin(d, 0, 1), 35);
+  assert.equal(recordWin(d, 0, 3), 35);
+  assert.equal(recordWin(d, 0, 3), 15);
+  assert.equal(d.coins, 85);
+  assert.ok(buy(d, 'boost')); assert.equal(d.coins, 45); assert.equal(d.items.boost, 2);
+  assert.equal(buy(d, 'lullaby'), false); assert.equal(d.coins, 45);
+  assert.ok(AD_COINS > 0 && Object.values(ITEMS).every((i) => i.price > 0));
+});
+
+test('saves from version 1 keep their stars and get the new fields', () => {
+  const d = clean('{"version":1,"stars":{"Meadow":3},"unlocked":["Meadow","Clover"],"sound":false}');
+  assert.equal(d.version, 2); assert.equal(d.stars.Meadow, 3); assert.equal(d.sound, false);
+  assert.equal(d.coins, 0); assert.equal(d.items.boost, 1);
+  const bad = clean('{"coins":-5,"items":{"boost":"9","blanket":4},"seen":["sun",3]}');
+  assert.equal(bad.coins, 0); assert.deepEqual(bad.items, { boost: 1, blanket: 4, lullaby: 1 });
+  assert.deepEqual(bad.seen, ['sun']);
 });

@@ -17,6 +17,7 @@
     "phone:app": "node tools/app-test.mjs"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
     "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
