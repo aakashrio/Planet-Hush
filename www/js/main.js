@@ -16,10 +16,11 @@ import { $, buildHelpers, buildMap, buildShop, fillPolicy, paintStars, refreshGo
 
 const REASONS = { fast: 'Too fast!', frog: 'Croak!', sun: 'Too hot!' };
 const HELPERS_FROM = 3;              // helpers appear on the fourth planet
+const LOADING = 'Loading ad…';
 const LEVELS = ['low', 'medium', 'high'];
 
 const view = new Renderer($('game'));
-let game = null, index = 0;
+let game = null, index = 0, earned = 0;
 let frame = 0, last = 0;
 let hand = 0, handGone = true;
 let level = 'medium';
@@ -33,8 +34,8 @@ function guessLevel() {
   if (memory <= 2 || cores <= 4) return 'low';
   return memory >= 6 && cores >= 8 ? 'high' : 'medium';
 }
-function applyGraphics() {
-  level = store.data.graphics ?? guessLevel();
+function applyGraphics(next = store.data.graphics ?? guessLevel()) {
+  level = next;
   view.setQuality(level);
   setBackdropQuality(level);
   document.body.dataset.graphics = level;
@@ -49,7 +50,7 @@ function watchSpeed(dt) {
   if (meter.frames < 120) return;
   const slow = meter.time / meter.frames > 1 / 45;
   Object.assign(meter, { frames: 0, time: 0, skip: slow ? 30 : 0 });
-  if (slow) { level = LEVELS[LEVELS.indexOf(level) - 1]; view.setQuality(level); }
+  if (slow) applyGraphics(LEVELS[LEVELS.indexOf(level) - 1]);
 }
 
 /* ---------- loop ---------- */
@@ -70,7 +71,12 @@ function run() {
   last = performance.now(); meter.skip = 30;
   frame = requestAnimationFrame(tick);
 }
-function stop() { cancelAnimationFrame(frame); frame = 0; releaseInput(); if (game) game.key = 0; }
+function stop() {
+  cancelAnimationFrame(frame); frame = 0;
+  releaseInput();
+  // Let go of the planet, or it would jump or stick when the game goes on.
+  if (game) Object.assign(game, { key: 0, held: false, pending: 0 });
+}
 
 /* ---------- playing ---------- */
 
@@ -87,6 +93,9 @@ function onEvent(type, e) {
   if (type === 'fly') { audio.play.fly(); buzz([40, 30, 40, 30, 80]); paintStars($('live-stars'), game.stars); }
   if (type === 'land') { audio.play.land(); buzz(15); for (const h of game.houses) view.burst(h, '#fff3df', 4); }
   if (type === 'done') {
+    // Saved at once: the player may leave before the score opens.
+    earned = recordWin(store.data, index, game.stars);
+    store.save();
     for (const h of game.houses) view.burst(h, '#ffd66b');
     setTimeout(finish, 1300, game);
   }
@@ -130,10 +139,12 @@ function useHelper(item) {
 
 /* ---------- shop ---------- */
 
+let adBusy = false;                  // stays true when the shop is closed and opened again
+
 function openShop() {
   stop();
-  shopNote('');
-  refreshGoods(store.data);
+  shopNote(adBusy ? LOADING : '');
+  refreshGoods(store.data, adBusy);
   $('shop').showModal();
 }
 function buyHelper(item) {
@@ -144,9 +155,11 @@ function buyHelper(item) {
 }
 // The reward is given only after the ad reports that it was earned.
 async function watchAd(reward) {
+  adBusy = true;
   refreshGoods(store.data, true);
-  shopNote('Loading ad…');
+  shopNote(LOADING);
   const result = await showRewarded(() => $('shop').open && !document.hidden);
+  adBusy = false;
   if (result === 'earned') {
     if (reward === 'coins') addCoins(store.data, AD_COINS); else store.data.items[reward]++;
     store.save();
@@ -157,10 +170,8 @@ async function watchAd(reward) {
 }
 
 function finish(finished) {
-  if (finished !== game) return;     // the player already left
+  if (finished !== game || $('score').open) return;     // already left, or already shown
   stop();
-  const earned = recordWin(store.data, index, game.stars);
-  store.save();
   audio.play.win();
   if ($('paused').open) $('paused').close();
   $('score-title').textContent = PLANETS[index].name;
@@ -173,6 +184,7 @@ function finish(finished) {
 function openMap(focus = index) {
   stop();
   game = null;
+  view.release();
   $('play').hidden = true; $('map').hidden = false;
   refreshMap(store.data);
   scrollMapTo(focus);
@@ -221,6 +233,7 @@ const ACTIONS = {
   policy: () => { fillPolicy(); $('policy').showModal(); $('policy').scrollTop = 0; },
   update: (box) => { const found = update; box.close(); installUpdate(found); },
   close: (box) => box.close(),
+  next: (box) => box.close('next'),
   'ask-reset': () => $('reset').showModal(),
   reset: (box) => {
     store.resetProgress(); index = 0;
@@ -282,6 +295,9 @@ addEventListener('resize', () => {
 });
 
 if (Capacitor.isNativePlatform()) {
+  // Android says this at once; the page itself hears it up to a second later.
+  App.addListener('pause', toBackground);
+  App.addListener('resume', toForeground);
   App.addListener('backButton', () => {
     const open = [...document.querySelectorAll('dialog[open]')].pop();
     if (open) open.close();

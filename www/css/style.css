@@ -89,6 +89,12 @@ h1 { font-weight: 600; font-size: 28px; line-height: 1.1; }
 .helper.empty { background: #fff3df99; }
 .helper.empty b { background: #a03468; }
 
+@media (max-width: 340px), (max-height: 500px) {
+  #helpers { right: 12px; gap: 6px; }
+  .helper { width: 44px; height: 44px; }
+  .helper canvas { width: 34px; height: 34px; }
+}
+
 /* Dialogs */
 dialog {
   margin: auto; border: 0; border-radius: 32px; padding: 28px 26px; width: min(330px, calc(100vw - 40px));
@@ -112,6 +118,8 @@ dialog .round { background: #2b164617; }
 .stars.large svg:nth-child(3) { animation-delay: .4s; }
 @keyframes star { from { opacity: 0; transform: scale(.2) rotate(-60deg); } 70% { transform: scale(1.2); } }
 
+#reset { padding-inline: 18px; }
+#reset .row { flex-wrap: wrap; }
 #lesson { padding: 24px 20px; gap: 14px; }
 #lesson canvas#lesson-picture { width: 278px; height: 236px; max-width: 100%; border-radius: 22px; }
 #lesson p { line-height: 1.35; min-height: 2.7em; text-wrap: balance; }

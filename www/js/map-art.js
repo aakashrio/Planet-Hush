@@ -40,15 +40,16 @@ function paint(band) {
 }
 function clear(band) { band.painted = ''; band.canvas.width = band.canvas.height = 0; }
 
+const map = document.getElementById('map');
 const watcher = new IntersectionObserver((entries) => {
-  if (document.getElementById('map').hidden) return;       // keep them while playing
+  if (map.hidden) return;       // keep them while playing
   for (const e of entries) {
     const band = bands.find((b) => b.canvas === e.target);
     if (!band) continue;
     band.near = e.isIntersecting;
     band.near ? paint(band) : clear(band);
   }
-}, { root: document.getElementById('map'), rootMargin: MARGIN });
+}, { root: map, rootMargin: MARGIN });
 
 // `spans` holds { top, height } for each world, in px inside `parent`.
 export function buildBackdrop(parent, spans) {
@@ -65,4 +66,13 @@ export function setBackdropQuality(level) {
   ratio = Math.min(RATIO[level], devicePixelRatio || 1);
   repaintBackdrop();
 }
-export function repaintBackdrop() { for (const b of bands) if (b.near) paint(b); }
+// The watcher sleeps while the map is hidden, so look again where the map is now.
+export function repaintBackdrop() {
+  if (map.hidden) return;
+  const room = map.clientHeight;
+  for (const b of bands) {
+    const { top, bottom } = b.canvas.getBoundingClientRect();
+    b.near = bottom > -room && top < room * 2;
+    b.near ? paint(b) : clear(b);
+  }
+}

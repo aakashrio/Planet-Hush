@@ -17,11 +17,10 @@ export function unlockAudio() { start(); resume(); }
 export function resume() {
   if (!ctx) return;
   ctx.resume().catch(() => {});
-  clearInterval(timer);
-  timer = setInterval(tune, 1600);
+  timer ??= setInterval(tune, 1600);     // every touch comes here: never restart the music
 }
 export function suspend() {
-  clearInterval(timer);
+  clearInterval(timer); timer = undefined;
   ctx?.suspend().catch(() => {});
 }
 export function setAudio(next) {
@@ -54,11 +53,12 @@ function tune() {
   beat++;
 }
 
+let croaked = -1;       // frogs that croak together make one sound, not a loud buzz
 export const play = {
   tap: () => note(660, { len: 0.12, vol: 0.18 }),
   sleep: () => { note(784, { len: 0.7, vol: 0.28 }); note(587.3, { at: 0.16, len: 0.8, vol: 0.28 }); note(392, { at: 0.34, len: 1.2, vol: 0.28 }); },
   wake: () => { note(330, { len: 0.16, vol: 0.32, type: 'triangle', to: 620 }); note(500, { at: 0.13, len: 0.2, vol: 0.28, type: 'triangle', to: 820 }); },
-  croak: () => { for (let i = 0; i < 5; i++) note(125, { at: i * 0.045, len: 0.06, vol: 0.24, type: 'sawtooth', to: 85 }); },
+  croak: () => { if (!ctx || ctx.currentTime - croaked < 0.1 && croaked >= 0) return; croaked = ctx.currentTime; for (let i = 0; i < 5; i++) note(125, { at: i * 0.045, len: 0.06, vol: 0.24, type: 'sawtooth', to: 85 }); },
   fly: () => { note(300, { len: 0.7, vol: 0.3, type: 'triangle', to: 1300 }); [784, 988, 1175, 1568].forEach((f, i) => note(f, { at: 0.35 + i * 0.09, len: 0.3, vol: 0.18 })); },
   land: () => [523, 440, 392].forEach((f, i) => note(f, { at: i * 0.1, len: 0.25, vol: 0.22 })),
   saved: () => { note(523, { len: 0.5, vol: 0.26 }); note(784, { at: 0.08, len: 0.7, vol: 0.26 }); },

@@ -41,10 +41,10 @@ export function lessonsFor(index, rule) {
 const box = document.getElementById('lesson');
 const canvas = document.getElementById('lesson-picture');
 const row = document.getElementById('lesson-items');
-let frame = 0;
+let frame = 0, view = null;
 
 function animate(lesson) {
-  const view = new Renderer(canvas, lesson.layout ?? TOP);
+  view = new Renderer(canvas, lesson.layout ?? TOP);
   view.level = 'medium';
   const planet = { ...look(lesson.scene), animals: lesson.animals, rules: lesson.rules ?? [], tune: lesson.tune };
   view.setPlanet(planet);
@@ -66,8 +66,7 @@ function animate(lesson) {
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
     const goal = lesson.at(game.time, game);
     if (goal !== null) game.drag(wrap(goal - game.place(game.houses[0])));
-    // Finished games stop their clock, so keep it running for the animation.
-    if (game.done) game.time += dt; else game.update(dt);
+    game.update(dt);
     view.step(dt);
     view.draw(game, dt, lesson.hand ? 1 - ease(game.time, 2.2, 0.4) : 0);
     if (game.time > lesson.loop) restart();
@@ -84,14 +83,17 @@ function show(name) {
   else animate(lesson);
   if (!box.open) box.showModal();
 }
-const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+const stop = () => { cancelAnimationFrame(frame); frame = 0; view?.release(); view = null; };
 
-// Shows lessons one after another. Resolves when the last one is closed.
+// Shows lessons one after another. Resolves after the last one, or when the
+// player leaves with the back button.
 export async function teach(names) {
   for (const name of names) {
     stop();
+    box.returnValue = '';
     show(name);
     await new Promise((ok) => { box.addEventListener('close', ok, { once: true }); });
+    if (box.returnValue !== 'next') break;
   }
   stop();
 }

@@ -14,6 +14,7 @@
     "phone": "node tools/phone.mjs",
     "images": "node tools/make-images.mjs",
     "phone:test": "node tools/phone-test.mjs",
+    "ui:test": "node tools/ui-test.mjs",
     "phone:app": "node tools/app-test.mjs"
   },
   "dependencies": {

@@ -15,6 +15,7 @@ Needs Node 24 or newer. For the phone: Android SDK 37 and JDK 21 or newer.
 | `npm test` | Checks the rules and plays all 40 planets automatically |
 | `npm run phone` | Builds, installs and opens the debug app on a USB-connected phone |
 | `npm run phone:test` | Plays on that phone and measures the frame rate |
+| `npm run ui:test` | Awkward moments, 10 screen sizes, every sound and random tapping, in a hidden browser |
 | `npm run phone:app` | Checks the back button, pausing and saved progress in the installed app |
 | `npm run images` | Repaints the app icons and store images |
 | `npm run sync` | Prepares a release build for Android Studio |

@@ -106,6 +106,11 @@ export class Game {
     const pending = this.pending;
     this.pending = 0;
     for (let i = 0; i < steps && !this.done; i++) this.#step(dt / steps, pending / steps);
+    if (!this.done) return;
+    // Everyone sleeps: only glide to a stop and keep the picture alive.
+    this.time += dt;
+    this.vel *= Math.exp(-FRICTION * dt);
+    this.rot += this.vel * dt;
   }
 
   #step(dt, moved) {

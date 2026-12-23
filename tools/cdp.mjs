@@ -8,11 +8,12 @@ export async function connect(port, find = (t) => t.type === 'page') {
   if (!target) throw new Error(`No page on port ${port}`);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  let id = 0; const waiting = new Map(); const errors = [];
+  let id = 0; const waiting = new Map(); const errors = []; const events = new Map();
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    events.get(m.method)?.(m.params);
     const w = waiting.get(m.id); if (!w) return;
     waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result);
   };
@@ -23,6 +24,6 @@ export async function connect(port, find = (t) => t.type === 'page') {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value;
   };
-  return { send, run, errors, close: () => ws.close() };
+  return { send, run, errors, on: (name, f) => events.set(name, f), close: () => ws.close() };
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -33,6 +33,7 @@ export class Renderer {
     this.c = canvas.getContext('2d', { alpha: false });
     this.level = 'medium';
     this.planet = null;
+    this.made = [];          // cached pictures
     this.clear();
   }
 
@@ -41,10 +42,17 @@ export class Renderer {
   setQuality(level) { this.level = level; this.build(); }
   setPlanet(planet) { this.planet = planet; this.clear(); this.build(); }
 
+  // Gives the memory of the pictures back at once. Waiting for the browser to
+  // do it costs hundreds of MB after a few planets.
+  release() { this.#free(); this.planet = null; this.clear(); this.canvas.width = this.canvas.height = 0; }
+  #free() { for (const p of this.made) p.el.width = p.el.height = 0; this.made = []; }
+
   // Recalculates the layout and repaints every cached picture.
   build() {
     const { W, H } = this.layout ?? { W: innerWidth, H: innerHeight };
     if (!this.planet || !W || !H) return;
+    this.#free();
+    const make = (...a) => { const p = sprite(...a); this.made.push(p); return p; };
     const q = (this.q = QUALITY[this.level]);
     const ratio = (this.ratio = Math.min(devicePixelRatio || 1, q.ratio));
     this.canvas.width = Math.round(W * ratio); this.canvas.height = Math.round(H * ratio);
@@ -54,26 +62,26 @@ export class Renderer {
     this.moonR = 34 * s; this.moonY = this.layout?.moonY ?? this.cy - R * 2.5;
     this.sunR = 26 * s; this.sunY = this.layout?.sunY ?? Math.min(this.cy + R * 2.25, H - this.sunR * 1.8);
 
-    this.sky = sprite(W, H, ratio, (c) => {
+    this.sky = make(W, H, ratio, (c) => {
       c.translate(-W / 2, -H / 2);
       this.stars = paintScene(c, W, H, this.planet, { stars: q.stars, glow: q.glow, focus: { x: this.cx, y: this.cy, r: R } });
     });
     const size = 2 * (R + 56 * s);
-    this.body = sprite(size, size, ratio, (c) => art.planetBody(c, this.planet, R, s));
-    this.shadeCover = sprite(R * 2 + 2, R * 2 + 2, ratio, (c) => art.planetShade(c, R));
-    this.air = q.glow && sprite(R * 3, R * 3, ratio * 0.5, (c) => { // a thin glow of air around the planet
+    this.body = make(size, size, ratio, (c) => art.planetBody(c, this.planet, R, s));
+    this.shadeCover = make(R * 2 + 2, R * 2 + 2, ratio, (c) => art.planetShade(c, R));
+    this.air = q.glow && make(R * 3, R * 3, ratio * 0.5, (c) => { // a thin glow of air around the planet
       const g = c.createRadialGradient(0, 0, R * 0.96, 0, 0, R * 1.42);
       g.addColorStop(0, 'rgba(255,243,223,.5)'); g.addColorStop(0.25, 'rgba(255,243,223,.2)'); g.addColorStop(1, 'rgba(255,243,223,0)');
       c.fillStyle = g; c.fillRect(-R * 1.5, -R * 1.5, R * 3, R * 3);
     });
     this.pets = {};
     for (const type of new Set(this.planet.animals)) {
-      const pose = (asleep, blink) => sprite(64 * s, 104 * s, ratio * 1.15, (c) => { c.scale(s, s); art.animal(c, type, asleep, blink); });
+      const pose = (asleep, blink) => make(64 * s, 104 * s, ratio * 1.15, (c) => { c.scale(s, s); art.animal(c, type, asleep, blink); });
       this.pets[type] = { awake: pose(false), blink: pose(false, true), asleep: pose(true) };
     }
-    const lit = (on) => sprite(40 * s, 72 * s, ratio, (c) => { c.scale(s, s); c.translate(5, 0); art.windowLight(c, !on); });
+    const lit = (on) => make(40 * s, 72 * s, ratio, (c) => { c.scale(s, s); c.translate(5, 0); art.windowLight(c, !on); });
     this.lightOn = lit(true); this.lightOff = lit(false);
-    const glowing = (r, color, paint) => sprite(r * 6, r * 6, ratio, (c) => {
+    const glowing = (r, color, paint) => make(r * 6, r * 6, ratio, (c) => {
       if (q.glow) {
         const g = c.createRadialGradient(0, 0, r * 0.8, 0, 0, r * 3);
         g.addColorStop(0, color); g.addColorStop(1, 'rgba(255,220,170,0)');
@@ -83,7 +91,7 @@ export class Renderer {
     });
     this.moon = glowing(this.moonR, 'rgba(255,243,223,.42)', art.moon);
     this.sun = glowing(this.sunR, 'rgba(255,190,90,.5)', art.sun);
-    this.cloud = sprite(this.moonR * 3.6, this.moonR * 2.4, ratio, (c) => art.cloud(c, this.moonR * 1.05));
+    this.cloud = make(this.moonR * 3.6, this.moonR * 2.4, ratio, (c) => art.cloud(c, this.moonR * 1.05));
   }
 
   burst(house, color, n = this.q.particles) {
