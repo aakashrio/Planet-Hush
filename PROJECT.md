@@ -17,7 +17,7 @@ Project brief for the IDE and its AI coding agent. Read this before changing any
 |---|---|
 | App name, shown under the icon | `Planet Hush` |
 | Play Store title | `Planet Hush: Cozy Moon Game` (27 of 30 characters) |
-| Package name | `com.aakashrio.planethush` (confirm before the first upload; it cannot be changed later) |
+| Package name | `com.planethush.game` (cannot be changed after the first upload) |
 | Project folder | `planet-hush` |
 
 The name was checked with a web search only. Before release, also check the Play Store app and the trademark databases (IP India, USPTO, EUIPO).
@@ -283,7 +283,7 @@ Finish and test one step before starting the next.
 npm init -y
 npm install @capacitor/core @capacitor/android @capacitor/preferences
 npm install -D @capacitor/cli
-npx cap init "Planet Hush" com.aakashrio.planethush --web-dir www
+npx cap init "Planet Hush" com.planethush.game --web-dir www
 npx cap add android
 npx cap sync android
 npx cap open android

@@ -19,7 +19,7 @@ if (inBrowser) {
   adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'http://localhost:5178/', 'com.android.chrome');
   await sleep(4000);
 }
-const socket = inBrowser ? 'chrome_devtools_remote' : `webview_devtools_remote_${adb('shell', 'pidof', 'com.aakashrio.planethush')}`;
+const socket = inBrowser ? 'chrome_devtools_remote' : `webview_devtools_remote_${adb('shell', 'pidof', 'com.planethush.game')}`;
 adb('forward', 'tcp:9444', `localabstract:${socket}`);
 const page = await connect(9444, (t) => t.type === 'page' && t.url.startsWith(inBrowser ? 'http://localhost:5178' : 'https://localhost'));
 for (let i = 0; i < 40 && !(await page.run("typeof hush === 'object' && !!document.querySelector('.planet')")); i++) await sleep(500);

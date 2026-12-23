@@ -1,4 +1,4 @@
-package com.aakashrio.planethush;
+package com.planethush.game;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

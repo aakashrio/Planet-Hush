@@ -22,4 +22,4 @@ execFileSync(join(jdk, 'bin/java.exe'), ['-jar', 'gradle/wrapper/gradle-wrapper.
 if (process.argv.includes('build')) process.exit();
 const adb = (...args) => execFileSync(join(sdk, 'platform-tools/adb.exe'), args, { stdio: 'inherit' });
 adb('install', '-r', join(android, 'app/build/outputs/apk/debug/app-debug.apk'));
-adb('shell', 'am', 'start', '-n', 'com.aakashrio.planethush/.MainActivity');
+adb('shell', 'am', 'start', '-n', 'com.planethush.game/.MainActivity');

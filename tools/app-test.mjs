@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { connect, sleep } from './cdp.mjs';
 
-const ID = 'com.aakashrio.planethush';
+const ID = 'com.planethush.game';
 const props = readFileSync(resolve(import.meta.dirname, '../android/local.properties'), 'utf8');
 const sdk = props.match(/^sdk\.dir=(.*)$/m)[1].replace(/\\(.)/g, '$1').trim();
 const adb = (...a) => execFileSync(`${sdk}/platform-tools/adb.exe`, a, { encoding: 'utf8' }).trim();
